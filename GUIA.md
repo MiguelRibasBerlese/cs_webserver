@@ -6,20 +6,18 @@ Documento de continuidade. Atualizado ao fim de cada etapa.
 
 Etapa atual:        1 — Fundação
 Última atualização: 2026-09-05
-Último commit:      fd4cb5d — Etapa 1, fundação do projeto
-Situação:           BLOQUEADO
+Último commit:      (preenchido no commit desta atualização)
+Situação:           AGUARDANDO APROVAÇÃO
 
-O bloqueio é único e pequeno: a migration inicial do banco não foi aplicada
-porque o Prisma CLI só lê o arquivo `.env` da raiz, e a credencial do banco
-está em `.env.local`. O agente não tem permissão de acessar arquivos `.env*`
-nesta máquina, então a renomeação precisa ser feita por uma pessoa.
-Todo o restante da Etapa 1 está pronto e verificado.
+A Etapa 1 foi aprovada pelo dono do projeto. Falta um único passo, que só uma
+pessoa pode executar: aplicar a migration inicial. O agente não tem permissão
+para acessar arquivos `.env*` nesta máquina, então quem roda o comando é o dono
+do projeto, no terminal dele.
 
 ## PRÓXIMA AÇÃO
 
-Renomear `.env.local` para `.env` na raiz do projeto e rodar
-`npx prisma migrate dev --name inicial`; se passar, a Etapa 1 está completa e a
-Etapa 2 (Autenticação) pode começar após aprovação.
+Rodar `npm run db:migrate` no terminal do dono do projeto; confirmada a
+migration, a Etapa 2 (Autenticação) começa.
 
 ## ETAPAS CONCLUÍDAS
 
@@ -105,27 +103,50 @@ Desvios da especificação:
 | 2026-09-05 | Prisma fixado em 6.19.3, CLI e client na mesma versão | A tag `latest` do npm aponta hoje para `8.0.0-rc.13`, um release candidate, e a instalação resultou em CLI 8 com client 7, combinação incoerente. A linha 7 exige mover a URL do banco para um `prisma.config.ts` e instalar um driver adapter, duas dependências novas que a Seção 1.2 do prompt não permite instalar sem aprovação. A 6.19.3 aceita o schema da Seção 6.2 exatamente como publicado, sem dependência adicional. |
 | 2026-09-05 | Model `Round` e campos de relação em `Desempenho` acrescentados ao schema | O Prisma não valida um schema com relação declarada de um lado só. É adição mecânica forçada pela ferramenta, registrada em comentário no próprio arquivo. |
 | 2026-09-05 | Material de origem guardado em `material/`, fora do controle de versão | O `create-next-app` recusa inicializar em diretório que já contém arquivos, e o `.dem` de 292 MB não pode ser versionado: o RNF-11 manda descartar demos após a extração. |
+| 2026-09-05 | `dotenv-cli` como dependência de desenvolvimento, e os comandos do Prisma sempre pelos scripts `db:*` do `package.json` | O Prisma CLI lê `.env`, o Next.js lê `.env.local`. Renomear o arquivo criaria divergência entre o que a aplicação lê e o que o Prisma lê, e `.env.local` é a convenção do Next.js. O `dotenv-cli` carrega o arquivo certo apenas para o comando do Prisma, sem mexer na convenção. Decisão do dono do projeto, que aprovou a dependência. Nunca chamar `npx prisma migrate` direto: use `npm run db:migrate`, `db:deploy`, `db:status` ou `db:studio`. |
+| 2026-09-05 | Fonte da verdade visual: `DESIGN.md` e Seção 3.1 para cor, tipografia, raio e espaçamento; `code.html` apenas para estrutura, hierarquia e disposição | Os `code.html` do protótipo foram gerados com uma paleta Material Design 3 que contradiz a Seção 3.1, e trazem 110 usos de classe de sombra que a Seção 3.2 proíbe. É resíduo do gerador, não decisão de design. Decisão do dono do projeto. Regra de aplicação abaixo. |
+
+### Regra de tradução do protótipo para a implementação
+
+Vale em todas as telas, de todas as etapas.
+
+| O que | De onde vem |
+|---|---|
+| Estrutura, hierarquia, disposição | do `code.html` da tela |
+| Cor, tipografia, raio, espaçamento | da Seção 3.1 e do `DESIGN.md` |
+| Qualquer classe `shadow-*` | removida, sempre |
+
+Profundidade se faz por valor de fundo e borda de 1px, nunca por sombra
+(Seção 3.2). Onde o protótipo usar bege ou marrom quente, substituir pelo token
+equivalente:
+
+| Papel no protótipo | Token da Seção 3.1 |
+|---|---|
+| fundo de card | `surface` `#131820` |
+| fundo elevado | `surface-high` `#1B2230` |
+| borda | `border` `#252D3B` |
+| texto principal | `primary` `#F2F4F8` |
+| texto secundário | `secondary` `#9AA5B4` |
+| texto terciário | `tertiary` `#5C6673` |
+| destaque | `accent` `#E8A33D` |
 
 ## PENDÊNCIAS
 
-- **Migration inicial não aplicada.** O Prisma CLI lê `.env`, o Next.js lê
-  `.env.local`, e a credencial está no segundo. Renomear resolve. O agente não
-  tem permissão para acessar arquivos `.env*` nesta máquina.
+- **Migration inicial ainda não aplicada.** O comando é `npm run db:migrate`, e
+  quem roda é o dono do projeto: o agente não tem permissão para acessar
+  arquivos `.env*` nesta máquina. É pré-condição da Etapa 2.
 - **Rotação da senha do banco.** A URL de conexão do Neon foi colada no chat e
-  está em texto claro no histórico da sessão. Trocar a senha no painel do Neon,
-  em Connection Details, Reset password, e atualizar o arquivo de ambiente.
-- **Qual camada do protótipo vale como fonte da verdade visual.** O `DESIGN.md`
-  dos protótipos tem duas paletas contraditórias: a prosa das seções de cor,
-  forma e elevação bate exatamente com a Seção 3.1 do prompt, mas o frontmatter
-  YAML traz uma paleta Material Design 3 diferente, e 17 dos 18 `code.html`
-  usam essa segunda paleta — bordas e textos em tons quentes de bege e marrom,
-  raios remapeados, e 110 usos de classe de sombra que a Seção 3.2 proíbe. A
-  única tela que reproduz a Seção 3.1 token a token é a de entrada.
-  Recomendação registrada: valem a Seção 3.1 e a prosa do `DESIGN.md`; os
-  `code.html` servem como referência de estrutura e layout, não de cor.
-  **Precisa ser decidido antes da primeira tela, na Etapa 2.**
+  está em texto claro no histórico da sessão. O dono do projeto vai trocar a
+  senha no painel do Neon, em Connection Details, Reset password, e atualizar o
+  `.env.local` no terminal dele. O valor novo não passa pelo chat.
+- **Reavaliar a linha 7 do Prisma.** Hoje o projeto está na 6.19.3, pelos
+  motivos na tabela de decisões. Reavaliar quando a linha 7 sair de release
+  candidate, ou antes disso se aparecer problema de conexão em produção. A
+  migração é barata: trocar o client e acrescentar o driver adapter, sem tocar
+  no schema.
 - **Go não está instalado nesta máquina.** É pré-condição da Etapa 3, o parser
-  de demo. Não afeta a Etapa 1 nem a 2.
+  de demo. Não afeta a Etapa 1 nem a 2. O `demoinfocs-golang` v4 pede Go 1.21
+  ou superior; a recomendação é instalar a estável mais recente da linha 1.25.
 - **Extensão do modelo de dados.** Liga, Sessao, FormacaoTime e ConfigPontuacao
   não foram modelados: a Seção 6.2 os trata como identificadores soltos
   (`sessaoId` e `configId` são strings) e os campos deles são desconhecidos até
