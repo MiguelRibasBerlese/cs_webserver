@@ -6,7 +6,7 @@ Documento de continuidade. Atualizado ao fim de cada etapa.
 
 Etapa atual:        1 — Fundação
 Última atualização: 2026-09-05
-Último commit:      (preenchido no commit desta atualização)
+Último commit:      43c7e8e — Etapa 1: dotenv-cli e scripts db:* para o Prisma ler .env.local
 Situação:           AGUARDANDO APROVAÇÃO
 
 A Etapa 1 foi aprovada pelo dono do projeto. Falta um único passo, que só uma
@@ -145,8 +145,11 @@ equivalente:
   migração é barata: trocar o client e acrescentar o driver adapter, sem tocar
   no schema.
 - **Go não está instalado nesta máquina.** É pré-condição da Etapa 3, o parser
-  de demo. Não afeta a Etapa 1 nem a 2. O `demoinfocs-golang` v4 pede Go 1.21
-  ou superior; a recomendação é instalar a estável mais recente da linha 1.25.
+  de demo. Não afeta a Etapa 1 nem a 2. Versões verificadas em 2026-09-05 no
+  repositório do `demoinfocs-golang`: a linha estável é a **v5** (v5.2.0,
+  publicada em 2026-04-21), cujo `go.mod` exige **Go 1.24.0** no mínimo; a v6
+  existe apenas como `v6.0.0-alpha.0` e está descartada. A estável mais recente
+  do Go é a **1.27.1**, e é a versão a instalar — atende o mínimo com folga.
 - **Extensão do modelo de dados.** Liga, Sessao, FormacaoTime e ConfigPontuacao
   não foram modelados: a Seção 6.2 os trata como identificadores soltos
   (`sessaoId` e `configId` são strings) e os campos deles são desconhecidos até
