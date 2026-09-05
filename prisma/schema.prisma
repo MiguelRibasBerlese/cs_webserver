@@ -1,0 +1,104 @@
+// Schema da Seção 6.2 da especificação técnica.
+// Os campos de relação (partida, jogador) e o model Round não constam do bloco
+// original: o Prisma não valida sem eles, porque Partida declara `rounds Round[]`
+// e `desempenhos Desempenho[]`. São adições mecânicas, não reinterpretação.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Jogador {
+  id            String    @id @default(uuid())
+  steamId       String    @unique
+  gcPlayerId    String?   @unique
+  nickname      String
+  avatarUrl     String?
+  nivelGc       Int?
+  ratingGc      Int?
+  papel         Papel     @default(MEMBRO)
+  criadoEm      DateTime  @default(now())
+  desempenhos   Desempenho[]
+
+  @@index([steamId])
+}
+
+model Partida {
+  id            String    @id @default(uuid())
+  idExterno     String    @unique
+  origem        Origem
+  mapa          String
+  dataHora      DateTime
+  duracaoMin    Int
+  placarA       Int
+  placarB       Int
+  ehCampeonato  Boolean   @default(false)
+  temporadaId   String
+  sessaoId      String?
+  importadaEm   DateTime  @default(now())
+  desempenhos   Desempenho[]
+  rounds        Round[]
+
+  @@index([temporadaId, dataHora])
+  @@index([idExterno])
+}
+
+model Desempenho {
+  id            String    @id @default(uuid())
+  partidaId     String
+  jogadorId     String
+  time          String
+  kills         Int
+  assists       Int
+  deaths        Int
+  adr           Decimal   @db.Decimal(6, 2)
+  kast          Decimal   @db.Decimal(5, 2)
+  headshotPct   Decimal   @db.Decimal(5, 2)
+  entryKills    Int       @default(0)
+  clutches      Int       @default(0)
+  pontos        Decimal   @db.Decimal(8, 2)
+  ehMvp         Boolean   @default(false)
+
+  partida       Partida   @relation(fields: [partidaId], references: [id], onDelete: Cascade)
+  jogador       Jogador   @relation(fields: [jogadorId], references: [id])
+
+  @@unique([partidaId, jogadorId])
+  @@index([jogadorId])
+}
+
+model Round {
+  id            String    @id @default(uuid())
+  partidaId     String
+  numero        Int
+  vencedor      String
+
+  partida       Partida   @relation(fields: [partidaId], references: [id], onDelete: Cascade)
+
+  @@unique([partidaId, numero])
+}
+
+model Temporada {
+  id            String    @id @default(uuid())
+  ano           Int
+  mes           Int
+  iniciadaEm    DateTime
+  encerradaEm   DateTime?
+  configId      String
+
+  @@unique([ano, mes])
+}
+
+enum Papel {
+  ADMIN
+  MEMBRO
+}
+
+enum Origem {
+  GAMERSCLUB
+  DEMO
+  MANUAL
+}

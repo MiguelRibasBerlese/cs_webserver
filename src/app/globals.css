@@ -1,26 +1,44 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* Tokens da Seção 3.1 do prompt. Reprodução literal, sem reinterpretação. */
+@theme {
+  --color-base: #0a0e14;
+  --color-surface: #131820;
+  --color-surface-high: #1b2230;
+  --color-border: #252d3b;
+  --color-accent: #e8a33d;
+  --color-accent-muted: #8a6425;
+  --color-primary: #f2f4f8;
+  --color-secondary: #9aa5b4;
+  --color-tertiary: #5c6673;
+  --color-victory: #4ade80;
+  --color-defeat: #f87171;
+
+  --font-display: var(--fonte-display), sans-serif;
+  --font-mono: var(--fonte-mono), monospace;
+  --font-sans: var(--fonte-sans), sans-serif;
+
+  /* Seção 3.2: 8px em componente, 12px em card. */
+  --radius-componente: 8px;
+  --radius-card: 12px;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  body {
+    background-color: var(--color-base);
+    color: var(--color-primary);
+    font-family: var(--font-sans);
   }
-}
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  /* Seção 3.2: números sempre mono, sempre tabular-nums. */
+  .font-mono {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Seção 3.2: rótulos uppercase com tracking 0.08em. */
+  .rotulo {
+    font-family: var(--font-mono);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
 }

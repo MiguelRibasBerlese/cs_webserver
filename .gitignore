@@ -39,3 +39,21 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# material de origem do projeto (docx, protótipos, extensão, demo de teste)
+/material/
+
+# arquivos de demo: descartados após extração (RNF-11), nunca versionados
+*.dem
+
+# binário do parser Go
+/parser/bin/
+/parser/parser
+/parser/parser.exe
+
+# dados temporários de processamento
+/tmp/
+/uploads/
+
+# artefato acidental de redirecionamento no Windows (comando > /dev/null)
+nul
