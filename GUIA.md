@@ -6,7 +6,7 @@ Documento de continuidade. Atualizado ao fim de cada etapa.
 
 Etapa atual:        1 — Fundação
 Última atualização: 2026-09-05
-Último commit:      (preenchido no commit desta etapa)
+Último commit:      fd4cb5d — Etapa 1, fundação do projeto
 Situação:           BLOQUEADO
 
 O bloqueio é único e pequeno: a migration inicial do banco não foi aplicada
