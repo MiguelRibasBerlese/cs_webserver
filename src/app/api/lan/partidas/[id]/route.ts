@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { CABECALHO_TOKEN } from "@/aplicacao/lan/config-matchzy";
 import { esquemaAcao } from "@/aplicacao/lan/esquemas";
-import { ErroDeEscolha, escolhaCompleta, escolherJogador } from "@/dominio/lan/times";
+import { ErroDeEscolha, escolherJogador } from "@/dominio/lan/times";
+import { banir, desfazerBan, situacaoAntesDoJogo } from "@/dominio/lan/veto";
 import { comoOrganizador, erro } from "@/infra/lan/http";
 import { alterarPartida, buscarPartida } from "@/infra/lan/repositorio";
 import { tokenDaPartida } from "@/infra/lan/seguranca";
@@ -27,9 +28,16 @@ export const PATCH = (req: Request, ctx: Contexto) =>
         if (p.status === "ENCERRADA") throw new ErroDeEscolha("A partida já terminou.");
         return { ...p, status: "CANCELADA" };
       }
+      if (acao.acao !== "escolher") {
+        // Desfazer também vale com o mapa decidido, enquanto o jogo não começou.
+        const permitido = p.status === "VETO" || (acao.acao === "desfazer-ban" && p.status === "PRONTA");
+        if (!p.veto || !permitido) throw new ErroDeEscolha("O veto não está aberto.");
+        const veto = acao.acao === "banir" ? banir(p.veto, acao.mapa) : desfazerBan(p.veto);
+        return { ...p, veto, ...situacaoAntesDoJogo(p.escolha, veto, p.mapa) };
+      }
       if (p.status !== "ESCOLHA") throw new ErroDeEscolha("A escolha de times já terminou.");
       const escolha = escolherJogador(p.escolha, acao.steamId);
-      return { ...p, escolha, status: escolhaCompleta(escolha) ? "PRONTA" : "ESCOLHA" };
+      return { ...p, escolha, ...situacaoAntesDoJogo(escolha, p.veto, p.mapa) };
     });
     return existe ? Response.json({ ok: true }) : erro("Partida não encontrada.", 404);
   });

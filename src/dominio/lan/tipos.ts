@@ -1,6 +1,6 @@
 export type Lado = "A" | "B";
 export type ModoEscolha = "CAPITAES" | "SORTEIO" | "EQUILIBRIO";
-export type StatusPartida = "ESCOLHA" | "PRONTA" | "AO_VIVO" | "ENCERRADA" | "CANCELADA";
+export type StatusPartida = "ESCOLHA" | "VETO" | "PRONTA" | "AO_VIVO" | "ENCERRADA" | "CANCELADA";
 
 export interface JogadorLan {
   steamId: string;
@@ -13,6 +13,12 @@ export interface Escolha {
   jogadores: JogadorLan[];
   timeA: string[];
   timeB: string[];
+}
+
+/** Os bans são alternados: a posição em `banidos` diz quem baniu. */
+export interface Veto {
+  mapas: string[];
+  banidos: string[];
 }
 
 export interface EstatisticaJogador {

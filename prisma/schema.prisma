@@ -111,6 +111,7 @@ model PartidaLan {
   modo          ModoEscolha
   mapa          String
   escolha       Json
+  veto          Json?
   placarA       Int             @default(0)
   placarB       Int             @default(0)
   estatisticas  Json            @default("[]")
@@ -123,6 +124,7 @@ model PartidaLan {
 
 enum StatusPartidaLan {
   ESCOLHA
+  VETO
   PRONTA
   AO_VIVO
   ENCERRADA

@@ -1,9 +1,10 @@
 import { z } from "zod";
+import { VETO } from "../../dominio/lan/veto.ts";
 import type { EventoPartida, EstatisticaJogador, Lado } from "../../dominio/lan/tipos";
 
 export const MAPAS = [
   "de_mirage", "de_inferno", "de_dust2", "de_nuke", "de_ancient", "de_anubis",
-  "de_overpass", "de_train", "de_vertigo",
+  "de_cache", "de_overpass", "de_train", "de_vertigo",
 ] as const;
 
 const REGEX_STEAM_ID = /^7656119\d{10}$/;
@@ -16,6 +17,8 @@ export const esquemaEscolha = z.object({
   timeA: z.array(esquemaSteamId),
   timeB: z.array(esquemaSteamId),
 });
+
+export const esquemaVeto = z.object({ mapas: z.array(z.string()).min(1), banidos: z.array(z.string()) });
 
 export const esquemaEstatisticas = z.array(
   z.object({
@@ -35,7 +38,7 @@ export const esquemaNovoJogador = z.object({
 export const esquemaNovaPartida = z
   .object({
     modo: z.enum(["CAPITAES", "SORTEIO", "EQUILIBRIO"]),
-    mapa: z.enum(MAPAS),
+    mapa: z.enum([VETO, ...MAPAS]),
     presentes: z.array(esquemaSteamId).min(2).max(12),
     capitaoA: esquemaSteamId.optional(),
     capitaoB: esquemaSteamId.optional(),
@@ -44,6 +47,8 @@ export const esquemaNovaPartida = z
 
 export const esquemaAcao = z.discriminatedUnion("acao", [
   z.object({ acao: z.literal("escolher"), steamId: esquemaSteamId }),
+  z.object({ acao: z.literal("banir"), mapa: z.string().max(40) }),
+  z.object({ acao: z.literal("desfazer-ban") }),
   z.object({ acao: z.literal("cancelar") }),
 ]);
 
