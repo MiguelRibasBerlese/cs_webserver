@@ -24,6 +24,8 @@
 }
 
 @layer base {
+  html { color-scheme: dark; }
+
   body {
     background-color: var(--color-base);
     color: var(--color-primary);
@@ -41,4 +43,46 @@
     text-transform: uppercase;
     letter-spacing: 0.08em;
   }
+}
+
+@layer components {
+  .campo {
+    min-height: 2.75rem;
+    padding-inline: 0.75rem;
+    border: 1px solid var(--color-tertiary);
+    border-radius: var(--radius-componente);
+    background-color: var(--color-base);
+    color: var(--color-primary);
+    font-size: 1rem;
+  }
+  .botao,
+  .botao-principal {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    padding-inline: 1.125rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-componente);
+    background-color: var(--color-surface-high);
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .botao:hover { border-color: var(--color-tertiary); }
+  .botao-principal {
+    border-color: var(--color-accent);
+    background-color: var(--color-accent);
+    color: var(--color-base);
+  }
+  .botao:active, .botao-principal:active { transform: translateY(1px); }
+  .botao:disabled, .botao-principal:disabled { opacity: 0.5; cursor: not-allowed; }
+  :focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+
+  /* TV Full HD vista de longe: amplia o telão inteiro. */
+  @media (min-width: 1600px) { .telao { zoom: 1.35; } }
+
+  .entra { animation: entra 400ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+  @keyframes entra { from { opacity: 0; transform: translateY(12px); } }
+  @media (prefers-reduced-motion: reduce) { .entra { animation: none; } }
 }

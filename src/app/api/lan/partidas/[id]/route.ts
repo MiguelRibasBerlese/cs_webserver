@@ -1,0 +1,35 @@
+import { z } from "zod";
+import { CABECALHO_TOKEN } from "@/aplicacao/lan/config-matchzy";
+import { esquemaAcao } from "@/aplicacao/lan/esquemas";
+import { ErroDeEscolha, escolhaCompleta, escolherJogador } from "@/dominio/lan/times";
+import { comoOrganizador, erro } from "@/infra/lan/http";
+import { alterarPartida, buscarPartida } from "@/infra/lan/repositorio";
+import { tokenDaPartida } from "@/infra/lan/seguranca";
+import { urlBase } from "@/infra/lan/url";
+
+type Contexto = { params: Promise<{ id: string }> };
+const lerId = async ({ params }: Contexto) => z.coerce.number().int().positive().max(2147483647).parse((await params).id);
+
+/** Comando para colar no console. Só o organizador recebe, porque leva o token. */
+export const GET = (req: Request, ctx: Contexto) =>
+  comoOrganizador(async () => {
+    const partida = await buscarPartida(await lerId(ctx));
+    if (partida?.status !== "PRONTA") return erro("A partida não está pronta para carregar.", 409);
+    const url = `${urlBase(req)}/api/matchzy/${partida.id}/config`;
+    return Response.json({ comando: `matchzy_loadmatch_url "${url}" "${CABECALHO_TOKEN}" "${tokenDaPartida(partida.id)}"` });
+  });
+
+export const PATCH = (req: Request, ctx: Contexto) =>
+  comoOrganizador(async () => {
+    const acao = esquemaAcao.parse(await req.json());
+    const existe = await alterarPartida(await lerId(ctx), (p) => {
+      if (acao.acao === "cancelar") {
+        if (p.status === "ENCERRADA") throw new ErroDeEscolha("A partida já terminou.");
+        return { ...p, status: "CANCELADA" };
+      }
+      if (p.status !== "ESCOLHA") throw new ErroDeEscolha("A escolha de times já terminou.");
+      const escolha = escolherJogador(p.escolha, acao.steamId);
+      return { ...p, escolha, status: escolhaCompleta(escolha) ? "PRONTA" : "ESCOLHA" };
+    });
+    return existe ? Response.json({ ok: true }) : erro("Partida não encontrada.", 404);
+  });
