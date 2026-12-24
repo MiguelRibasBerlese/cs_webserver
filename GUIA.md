@@ -47,7 +47,7 @@ carrega a atualização deste documento.
 
 ## MODO LAN  ·  2026-12-24  ·  branch `lan`
 
-Desvio pedido pelo dono do projeto, ainda por revisar: antes da Etapa 2, uma entrega avulsa para a LAN, com
+Desvio pedido pelo dono do projeto: antes da Etapa 2, uma entrega avulsa para a LAN, com
 dados vindos do servidor alugado na FireGames em vez da Gamers Club.
 
 Fluxo: o painel (`/lan`) monta os times e gera um comando; o organizador cola no
@@ -73,11 +73,11 @@ confirmada. O que a versão 0.8.15 obriga (conferido no código-fonte dela):
 
 MVP: maior nota do time vencedor. Pesos em `src/dominio/lan/pontuacao.ts`.
 
-Conferido de novo em 2026-12-24, fora da máquina do dono: 13 testes, TypeScript, ESLint,
+Conferido de novo em 2026-12-24, fora da máquina do dono: 14 testes, TypeScript, ESLint,
 migrations em PostgreSQL vazio, build com `next/font/google` e duas partidas simuladas.
 
-Publicação: na Vercel, a branch de produção precisa ser `lan`, porque endereços de
-preview podem pedir login e barrar o servidor de CS2.
+Publicação: a produção da Vercel sai da `main`. O servidor de CS2 precisa usar o endereço
+de produção, porque os de preview podem pedir login. Na Vercel, `URL_PUBLICA` é opcional.
 
 O build de produção da Vercel aplica as migrations pendentes (`build:vercel`), só em
 `VERCEL_ENV=production`. `migrate deploy` nunca apaga nem reinicia o banco.

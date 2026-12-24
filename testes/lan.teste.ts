@@ -5,6 +5,7 @@ import { montarConfigMatchzy } from "../src/aplicacao/lan/config-matchzy.ts";
 import { aplicarEvento } from "../src/dominio/lan/partida.ts";
 import { calcularAdr, elegerMvp, montarRanking } from "../src/dominio/lan/pontuacao.ts";
 import { disponiveis, equilibrar, escolhaCompleta, escolherJogador, iniciarComCapitaes, ladoDaVez, sortear } from "../src/dominio/lan/times.ts";
+import { urlBase } from "../src/infra/lan/url.ts";
 import type { EstadoPartida, EstatisticaJogador } from "../src/dominio/lan/tipos.ts";
 
 const id = (n: number) => `765611980000000${String(n).padStart(2, "0")}`;
@@ -104,4 +105,23 @@ test("config do MatchZy leva reservas como espectadores", () => {
   assert.equal(Object.keys(c.team1.players).length, 5);
   assert.equal(Object.keys(c.spectators.players).length, 1);
   assert.equal(c.cvars.matchzy_remote_log_url, "https://x.test/api/matchzy/1000/eventos");
+});
+
+test("endereço enviado ao servidor: URL_PUBLICA, depois produção da Vercel, depois a requisição", () => {
+  const req = new Request("https://preview.exemplo.app/api/x");
+  const antes = { publica: process.env.URL_PUBLICA, producao: process.env.VERCEL_PROJECT_PRODUCTION_URL };
+  try {
+    process.env.URL_PUBLICA = "";
+    delete process.env.VERCEL_PROJECT_PRODUCTION_URL;
+    assert.equal(urlBase(req), "https://preview.exemplo.app");
+    process.env.VERCEL_PROJECT_PRODUCTION_URL = "lan.vercel.app";
+    assert.equal(urlBase(req), "https://lan.vercel.app");
+    process.env.URL_PUBLICA = "https://lan.exemplo.com/";
+    assert.equal(urlBase(req), "https://lan.exemplo.com");
+  } finally {
+    for (const [nome, valor] of [["URL_PUBLICA", antes.publica], ["VERCEL_PROJECT_PRODUCTION_URL", antes.producao]] as const) {
+      if (valor === undefined) delete process.env[nome];
+      else process.env[nome] = valor;
+    }
+  }
 });
