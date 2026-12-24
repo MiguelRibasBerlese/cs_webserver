@@ -45,6 +45,48 @@ para corrigir o sha, o que faz o git parecer adiantado em relação ao guia na
 retomada. O guia e o `main` estão em dia quando o commit mais recente é o que
 carrega a atualização deste documento.
 
+## MODO LAN  ·  2026-12-24  ·  branch `lan`
+
+Desvio pedido pelo dono do projeto: antes da Etapa 2, uma entrega avulsa para a LAN, com
+dados vindos do servidor alugado na FireGames em vez da Gamers Club.
+
+Fluxo: o painel (`/lan`) monta os times e gera um comando; o organizador cola no
+console da FireGames; o MatchZy baixa a partida e envia cada round para o site; o
+telão (`/lan/telao`) consulta o estado a cada 2 segundos.
+
+- Regras puras em `src/dominio/lan/`, testadas em `testes/lan.teste.ts` (`npm test`).
+- Cadastro dos jogadores em `/lan/cadastro` com "Entrar com a Steam" (OpenID, sem chave de API).
+  Só cadastra: não cria sessão nem dá acesso ao painel. O cadastro manual do painel fica de reserva.
+- Entrada do MatchZy validada em `src/aplicacao/lan/esquemas.ts`.
+- `npm run lan:simular -- '<comando do painel>'` faz o papel do servidor de CS2.
+- Variáveis em `.env.exemplo`: `SENHA_ORGANIZADOR`, `SEGREDO_LAN`, `URL_PUBLICA`.
+
+Servidor verificado em 2026-12-24: MatchZy 0.8.15-fg6, com saída para a internet
+confirmada. O que a versão 0.8.15 obriga (conferido no código-fonte dela):
+
+| Comportamento | Tratamento |
+|---|---|
+| `winner.team` do round é quem lidera, não quem venceu | vencedor sai da diferença de placar |
+| quem desconecta some das estatísticas | a última conhecida é preservada |
+| `map_result` não traz jogadores e sai junto com o último round | MVP calculado do último round, em qualquer ordem |
+| KAST, first kill, trade e clutch 1v3+ vêm zerados | não são exibidos nem pesam na nota |
+| quem não está no elenco é expulso | reservas entram como espectadores |
+| cabeçalhos aparecem no console | um token por partida |
+
+MVP: maior nota do time vencedor. Pesos em `src/dominio/lan/pontuacao.ts`.
+
+Conferido de novo em 2026-12-24, fora da máquina do dono: 17 testes, TypeScript, ESLint,
+migrations em PostgreSQL vazio, build com `next/font/google` e duas partidas simuladas.
+
+Publicação: a produção da Vercel sai da `main`. O servidor de CS2 precisa usar o endereço
+de produção, porque os de preview podem pedir login. Na Vercel, `URL_PUBLICA` é opcional.
+
+O build de produção da Vercel aplica as migrations pendentes (`build:vercel`), só em
+`VERCEL_ENV=production`. `migrate deploy` nunca apaga nem reinicia o banco.
+
+Pendente: teste contra o servidor real, porque o `-fg6` é uma modificação da
+FireGames que não temos como ler. O painel é por senha única; sessão de membro com Steam segue na Etapa 2.
+
 ## ETAPAS CONCLUÍDAS
 
 ### Etapa 1 — Fundação  ·  iniciada em 2026-09-05, concluída em 2026-09-09

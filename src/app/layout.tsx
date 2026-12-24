@@ -27,12 +27,9 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="pt-BR">
-      <body
-        className={`${fonteDisplay.variable} ${fonteMono.variable} ${fonteSans.variable} antialiased`}
-      >
-        {children}
-      </body>
+    // As variáveis ficam no <html> porque o @theme as resolve em :root; no <body> as fontes não eram aplicadas.
+    <html lang="pt-BR" className={`${fonteDisplay.variable} ${fonteMono.variable} ${fonteSans.variable}`}>
+      <body className="antialiased">{children}</body>
     </html>
   );
 }

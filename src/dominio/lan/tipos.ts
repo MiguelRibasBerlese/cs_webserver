@@ -1,0 +1,52 @@
+export type Lado = "A" | "B";
+export type ModoEscolha = "CAPITAES" | "SORTEIO" | "EQUILIBRIO";
+export type StatusPartida = "ESCOLHA" | "PRONTA" | "AO_VIVO" | "ENCERRADA" | "CANCELADA";
+
+export interface JogadorLan {
+  steamId: string;
+  nickname: string;
+  avatarUrl: string | null;
+}
+
+/** O primeiro steamId de cada time é o capitão. */
+export interface Escolha {
+  jogadores: JogadorLan[];
+  timeA: string[];
+  timeB: string[];
+}
+
+export interface EstatisticaJogador {
+  steamId: string;
+  nickname: string;
+  lado: Lado;
+  kills: number;
+  deaths: number;
+  assists: number;
+  dano: number;
+  headshots: number;
+  roundsJogados: number;
+  k3: number;
+  k4: number;
+  k5: number;
+  clutch1v1: number;
+  clutch1v2: number;
+  mvpsRound: number;
+}
+
+export interface RoundJogado {
+  numero: number;
+  vencedor: Lado;
+}
+
+export interface EstadoPartida {
+  status: StatusPartida;
+  placarA: number;
+  placarB: number;
+  estatisticas: EstatisticaJogador[];
+  rounds: RoundJogado[];
+}
+
+export type EventoPartida =
+  | { tipo: "INICIO" }
+  | { tipo: "ROUND"; placarA: number; placarB: number; estatisticas: EstatisticaJogador[] }
+  | { tipo: "FIM"; placarA: number; placarB: number };

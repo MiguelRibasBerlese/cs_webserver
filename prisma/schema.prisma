@@ -102,3 +102,35 @@ enum Origem {
   DEMO
   MANUAL
 }
+
+// Modo LAN: alimentado pelos eventos HTTP do MatchZy. Fica separado de Partida
+// porque existe antes do jogo (escolha de times) e não pertence a temporada.
+model PartidaLan {
+  id            Int             @id @default(autoincrement())
+  status        StatusPartidaLan @default(ESCOLHA)
+  modo          ModoEscolha
+  mapa          String
+  escolha       Json
+  placarA       Int             @default(0)
+  placarB       Int             @default(0)
+  estatisticas  Json            @default("[]")
+  rounds        Json            @default("[]")
+  criadaEm      DateTime        @default(now())
+  encerradaEm   DateTime?
+
+  @@index([status])
+}
+
+enum StatusPartidaLan {
+  ESCOLHA
+  PRONTA
+  AO_VIVO
+  ENCERRADA
+  CANCELADA
+}
+
+enum ModoEscolha {
+  CAPITAES
+  SORTEIO
+  EQUILIBRIO
+}
