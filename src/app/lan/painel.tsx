@@ -61,7 +61,7 @@ export function Painel({ inicial, jogadoresIniciais, mapas }: { inicial: EstadoL
       </header>
       <p role="alert" className={`rounded-componente border border-defeat px-4 py-3 text-defeat ${aviso || !conectado ? "" : "hidden"}`}>{aviso || "Sem conexão com o site."}</p>
       {ativa ? <PartidaAtiva partida={ativa} ocupado={ocupado} executar={executar} /> : <NovaPartida jogadores={jogadores} mapas={mapas} ocupado={ocupado} executar={executar} />}
-      {p?.status === "ENCERRADA" && <section className="space-y-4"><h2 className="font-display text-2xl font-semibold">Última partida: {p.A.placar} a {p.B.placar} em {nomeMapa(p.mapa)}</h2><div className="grid gap-4 lg:grid-cols-2">{LADOS.map((l) => <Placar key={l} time={p[l]} venceu={p[l].placar > p[l === "A" ? "B" : "A"].placar} />)}</div></section>}
+      {p?.status === "ENCERRADA" && <section className="space-y-4"><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-display text-2xl font-semibold">Última partida: {p.A.placar} a {p.B.placar} em {nomeMapa(p.mapa)}</h2><button type="button" disabled={ocupado} onClick={() => { if (confirm("Tirar esta partida do telão e do ranking?")) void executar(() => chamar(`/api/lan/partidas/${p.id}`, "PATCH", { acao: "cancelar" })); }} className="botao text-defeat">Tirar do ranking</button></div><div className="grid gap-4 lg:grid-cols-2">{LADOS.map((l) => <Placar key={l} time={p[l]} venceu={p[l].placar > p[l === "A" ? "B" : "A"].placar} />)}</div></section>}
       <section className="space-y-4"><h2 className="font-display text-2xl font-semibold">Ranking da LAN</h2><Ranking linhas={estado.ranking} /></section>
     </main>
   );

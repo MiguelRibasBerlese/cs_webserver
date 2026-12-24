@@ -25,7 +25,7 @@ export const PATCH = (req: Request, ctx: Contexto) =>
     const acao = esquemaAcao.parse(await req.json());
     const existe = await alterarPartida(await lerId(ctx), (p) => {
       if (acao.acao === "cancelar") {
-        if (p.status === "ENCERRADA") throw new ErroDeEscolha("A partida já terminou.");
+        // Vale também para a encerrada: tira um jogo de teste do ranking. Os dados ficam no banco.
         return { ...p, status: "CANCELADA" };
       }
       if (acao.acao !== "escolher") {
