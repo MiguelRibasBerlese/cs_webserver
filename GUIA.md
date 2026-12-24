@@ -79,6 +79,9 @@ migrations em PostgreSQL vazio, build com `next/font/google` e duas partidas sim
 Publicação: na Vercel, a branch de produção precisa ser `lan`, porque endereços de
 preview podem pedir login e barrar o servidor de CS2.
 
+O build de produção da Vercel aplica as migrations pendentes (`build:vercel`), só em
+`VERCEL_ENV=production`. `migrate deploy` nunca apaga nem reinicia o banco.
+
 Pendente: teste contra o servidor real, porque o `-fg6` é uma modificação da
 FireGames que não temos como ler. Login é por senha única; o login Steam segue na Etapa 2.
 
