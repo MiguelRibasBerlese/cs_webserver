@@ -2,6 +2,7 @@ import type { LinhaPlacar, PartidaVisao, TimeVisao } from "@/aplicacao/lan/estad
 import type { LinhaRanking } from "@/dominio/lan/pontuacao";
 import type { JogadorLan } from "@/dominio/lan/tipos";
 
+/** Vazio enquanto o veto não termina. */
 export const nomeMapa = (mapa: string) => mapa.replace(/^de_/, "").replace(/^./, (l) => l.toUpperCase());
 const decimal = (n: number, casas = 1) => n.toFixed(casas).replace(".", ",");
 

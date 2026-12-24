@@ -15,6 +15,7 @@ export function Telao({ inicial }: { inicial: EstadoLan }) {
       {!conectado && <p role="status" className="rounded-componente border border-defeat px-4 py-2 text-defeat">Sem conexão. Mostrando o último placar recebido.</p>}
       {!p && <Espera estado={estado} />}
       {p?.status === "ESCOLHA" && <EscolhaAoVivo partida={p} />}
+      {p?.status === "VETO" && <VetoAoVivo partida={p} />}
       {p?.status === "PRONTA" && <TimesProntos partida={p} />}
       {p?.status === "AO_VIVO" && <Jogo partida={p} />}
       {p?.status === "ENCERRADA" && <Final partida={p} estado={estado} />}
@@ -51,6 +52,26 @@ function EscolhaAoVivo({ partida: p }: { partida: PartidaVisao }) {
         </section>
         <Escalacao partida={p} lado="B" />
       </div>
+    </>
+  );
+}
+
+function VetoAoVivo({ partida: p }: { partida: PartidaVisao }) {
+  if (!p.veto) return null;
+  return (
+    <>
+      <h1 className="font-display text-5xl font-semibold tracking-tight lg:text-7xl">
+        {p.veto.vez && <><span className="text-accent">{p[p.veto.vez].jogadores[0]?.nickname}</span> bane um mapa</>}
+      </h1>
+      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {p.veto.mapas.map(({ mapa, banidoPor }) => (
+          <li key={mapa} className={`flex min-h-36 flex-col justify-between rounded-card border border-border p-6 ${banidoPor ? "text-tertiary" : "bg-surface"}`}>
+            <span className={`font-display text-4xl font-semibold ${banidoPor ? "line-through" : ""}`}>{nomeMapa(mapa)}</span>
+            {banidoPor && <span className="truncate text-lg text-secondary">Banido por {p[banidoPor].nome}</span>}
+          </li>
+        ))}
+      </ul>
+      <div className="grid items-start gap-6 lg:grid-cols-2">{LADOS.map((l) => <Escalacao key={l} partida={p} lado={l} />)}</div>
     </>
   );
 }

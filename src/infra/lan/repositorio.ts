@@ -1,6 +1,6 @@
-import type { PartidaLan, Prisma } from "@prisma/client";
-import { esquemaEscolha, esquemaEstatisticas, esquemaRounds } from "../../aplicacao/lan/esquemas";
-import type { Escolha, EstadoPartida, JogadorLan, ModoEscolha } from "../../dominio/lan/tipos";
+import { Prisma, type PartidaLan } from "@prisma/client";
+import { esquemaEscolha, esquemaEstatisticas, esquemaRounds, esquemaVeto } from "../../aplicacao/lan/esquemas";
+import type { Escolha, EstadoPartida, JogadorLan, ModoEscolha, Veto } from "../../dominio/lan/tipos";
 import { prisma } from "../prisma";
 
 export interface PartidaCompleta extends EstadoPartida {
@@ -8,18 +8,21 @@ export interface PartidaCompleta extends EstadoPartida {
   modo: ModoEscolha;
   mapa: string;
   escolha: Escolha;
+  veto: Veto | null;
 }
 
 export class ErroDeConflito extends Error {}
 
-const ATIVAS: PartidaLan["status"][] = ["ESCOLHA", "PRONTA", "AO_VIVO"];
+const ATIVAS: PartidaLan["status"][] = ["ESCOLHA", "VETO", "PRONTA", "AO_VIVO"];
 const json = (valor: unknown) => valor as Prisma.InputJsonValue;
+const jsonOuNulo = (valor: unknown) => (valor === null ? Prisma.DbNull : json(valor));
 
 function montar(linha: PartidaLan): PartidaCompleta {
   return {
     id: linha.id, modo: linha.modo, mapa: linha.mapa, status: linha.status,
     placarA: linha.placarA, placarB: linha.placarB,
     escolha: esquemaEscolha.parse(linha.escolha),
+    veto: linha.veto === null ? null : esquemaVeto.parse(linha.veto),
     estatisticas: esquemaEstatisticas.parse(linha.estatisticas),
     rounds: esquemaRounds.parse(linha.rounds),
   };
@@ -57,14 +60,14 @@ export async function listarEncerradas(): Promise<PartidaCompleta[]> {
   return (await prisma.partidaLan.findMany({ where: { status: "ENCERRADA" }, orderBy: { id: "asc" } })).map(montar);
 }
 
-export async function criarPartida(dados: { modo: ModoEscolha; mapa: string; escolha: Escolha; status: "ESCOLHA" | "PRONTA" }): Promise<void> {
+export async function criarPartida(dados: { modo: ModoEscolha; mapa: string; escolha: Escolha; veto: Veto | null; status: "ESCOLHA" | "VETO" | "PRONTA" }): Promise<void> {
   await prisma.$transaction(async (tx) => {
     // Trava global: dois cliques simultâneos não podem abrir duas partidas.
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(7301)`;
     if (await tx.partidaLan.count({ where: { status: { in: ATIVAS } } })) {
       throw new ErroDeConflito("Já existe uma partida em andamento. Encerre ou cancele antes.");
     }
-    await tx.partidaLan.create({ data: { ...dados, escolha: json(dados.escolha) } });
+    await tx.partidaLan.create({ data: { ...dados, escolha: json(dados.escolha), veto: jsonOuNulo(dados.veto) } });
   });
 }
 
@@ -78,7 +81,7 @@ export async function alterarPartida(id: number, transformar: (p: PartidaComplet
     await tx.partidaLan.update({
       where: { id },
       data: {
-        status: nova.status, placarA: nova.placarA, placarB: nova.placarB,
+        status: nova.status, mapa: nova.mapa, veto: jsonOuNulo(nova.veto), placarA: nova.placarA, placarB: nova.placarB,
         escolha: json(nova.escolha), estatisticas: json(nova.estatisticas), rounds: json(nova.rounds),
         encerradaEm: nova.status === "ENCERRADA" ? (linha.encerradaEm ?? new Date()) : null,
       },

@@ -57,6 +57,8 @@ telão (`/lan/telao`) consulta o estado a cada 2 segundos.
 - Regras puras em `src/dominio/lan/`, testadas em `testes/lan.teste.ts` (`npm test`).
 - Cadastro dos jogadores em `/lan/cadastro` com "Entrar com a Steam" (OpenID, sem chave de API).
   Só cadastra: não cria sessão nem dá acesso ao painel. O cadastro manual do painel fica de reserva.
+- Mapa por veto (`src/dominio/lan/veto.ts`): 7 mapas, bans alternados começando pelo time B, sobra um.
+  O organizador clica pelos capitães e pode desfazer. O mapa direto continua disponível no painel.
 - Entrada do MatchZy validada em `src/aplicacao/lan/esquemas.ts`.
 - `npm run lan:simular -- '<comando do painel>'` faz o papel do servidor de CS2.
 - Variáveis em `.env.exemplo`: `SENHA_ORGANIZADOR`, `SEGREDO_LAN`, `URL_PUBLICA`.
@@ -75,7 +77,7 @@ confirmada. O que a versão 0.8.15 obriga (conferido no código-fonte dela):
 
 MVP: maior nota do time vencedor. Pesos em `src/dominio/lan/pontuacao.ts`.
 
-Conferido de novo em 2026-12-24, fora da máquina do dono: 17 testes, TypeScript, ESLint,
+Conferido de novo em 2026-12-24, fora da máquina do dono: 20 testes, TypeScript, ESLint,
 migrations em PostgreSQL vazio, build com `next/font/google` e duas partidas simuladas.
 
 Publicação: a produção da Vercel sai da `main`. O servidor de CS2 precisa usar o endereço

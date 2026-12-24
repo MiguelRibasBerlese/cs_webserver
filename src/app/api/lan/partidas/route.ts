@@ -1,7 +1,8 @@
 import { randomInt } from "node:crypto";
 import { esquemaNovaPartida } from "@/aplicacao/lan/esquemas";
 import { montarRanking } from "@/dominio/lan/pontuacao";
-import { equilibrar, ErroDeEscolha, escolhaCompleta, iniciarComCapitaes, sortear } from "@/dominio/lan/times";
+import { equilibrar, ErroDeEscolha, iniciarComCapitaes, sortear } from "@/dominio/lan/times";
+import { iniciarVeto, situacaoAntesDoJogo, VETO } from "@/dominio/lan/veto";
 import { comoOrganizador } from "@/infra/lan/http";
 import { criarPartida, listarEncerradas, listarJogadores } from "@/infra/lan/repositorio";
 
@@ -24,6 +25,7 @@ export const POST = (req: Request) =>
       return equilibrar(jogadores, notas, aleatorio);
     };
     const escolha = await montar();
-    await criarPartida({ modo: dados.modo, mapa: dados.mapa, escolha, status: escolhaCompleta(escolha) ? "PRONTA" : "ESCOLHA" });
+    const veto = dados.mapa === VETO ? iniciarVeto() : null;
+    await criarPartida({ modo: dados.modo, escolha, veto, ...situacaoAntesDoJogo(escolha, veto, dados.mapa) });
     return Response.json({ ok: true }, { status: 201 });
   });

@@ -7,6 +7,7 @@ import { calcularAdr, elegerMvp, montarRanking } from "../src/dominio/lan/pontua
 import { disponiveis, equilibrar, escolhaCompleta, escolherJogador, iniciarComCapitaes, ladoDaVez, sortear } from "../src/dominio/lan/times.ts";
 import { confirmarRetorno, urlDeEntrada } from "../src/infra/lan/openid.ts";
 import { urlBase } from "../src/infra/lan/url.ts";
+import { banir, desfazerBan, iniciarVeto, ladoDoVeto, situacaoAntesDoJogo } from "../src/dominio/lan/veto.ts";
 import type { EstadoPartida, EstatisticaJogador } from "../src/dominio/lan/tipos.ts";
 
 const id = (n: number) => `765611980000000${String(n).padStart(2, "0")}`;
@@ -177,4 +178,32 @@ test("login Steam: o endereço de entrada volta para o nosso site", () => {
   assert.equal(url.origin, "https://steamcommunity.com");
   assert.equal(url.searchParams.get("openid.return_to"), RETORNO);
   assert.equal(url.searchParams.get("openid.realm"), "https://lan.exemplo.app");
+});
+
+test("veto alterna os times a partir do B e sobra um mapa", () => {
+  let v = iniciarVeto();
+  let ordem = "";
+  while (ladoDoVeto(v)) {
+    ordem += ladoDoVeto(v);
+    v = banir(v, v.mapas[v.banidos.length]);
+  }
+  assert.equal(ordem, "BABABA");
+  const times = sortear(lista(10), () => 0.5);
+  assert.deepEqual(situacaoAntesDoJogo(times, v, ""), { status: "PRONTA", mapa: "de_cache" });
+  assert.throws(() => banir(v, "de_cache"));
+  assert.deepEqual(situacaoAntesDoJogo(times, desfazerBan(v), "de_cache"), { status: "VETO", mapa: "" });
+});
+
+test("veto recusa mapa repetido ou desconhecido e só abre com os times completos", () => {
+  const v = banir(iniciarVeto(), "de_nuke");
+  assert.throws(() => banir(v, "de_nuke"));
+  assert.throws(() => banir(v, "de_inventado"));
+  assert.throws(() => desfazerBan(iniciarVeto()));
+  assert.equal(situacaoAntesDoJogo(iniciarComCapitaes(lista(10), id(0), id(1)), v, "").status, "ESCOLHA");
+  assert.deepEqual(situacaoAntesDoJogo(sortear(lista(4), () => 0.5), null, "de_nuke"), { status: "PRONTA", mapa: "de_nuke" });
+});
+
+test("evento recebido durante o veto não muda a partida", () => {
+  const emVeto: EstadoPartida = { ...pronta, status: "VETO" };
+  assert.equal(aplicarEvento(emVeto, { tipo: "INICIO" }), emVeto);
 });

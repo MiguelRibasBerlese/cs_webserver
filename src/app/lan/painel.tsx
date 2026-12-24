@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import type { EstadoLan, PartidaVisao } from "@/aplicacao/lan/estado";
 import type { JogadorLan, Lado, ModoEscolha } from "@/dominio/lan/tipos";
+import { VETO } from "@/dominio/lan/veto";
 import { Avatar, nomeMapa, Placar, Ranking } from "./componentes";
 import { useEstado } from "./use-estado";
 
@@ -71,7 +72,7 @@ type Executar = (acao: () => Promise<unknown>) => Promise<boolean>;
 function NovaPartida({ jogadores, mapas, ocupado, executar }: { jogadores: JogadorLan[]; mapas: string[]; ocupado: boolean; executar: Executar }) {
   const [presentes, setPresentes] = useState<string[]>([]);
   const [modo, setModo] = useState<ModoEscolha>("CAPITAES");
-  const [mapa, setMapa] = useState(mapas[0]);
+  const [mapa, setMapa] = useState(VETO);
   const [capitaes, setCapitaes] = useState({ A: "", B: "" });
   const marcados = jogadores.filter((j) => presentes.includes(j.steamId));
   const alternar = (id: string) => setPresentes((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id]));
@@ -136,7 +137,7 @@ function NovaPartida({ jogadores, mapas, ocupado, executar }: { jogadores: Jogad
           </label>))}</div>}
         {modo === "EQUILIBRIO" && <p className="text-sm text-secondary">Usa a nota das partidas já jogadas nesta LAN. Na primeira partida, funciona como sorteio.</p>}
         <label className="block text-sm text-secondary">Mapa
-          <select className="campo mt-1 w-full" value={mapa} onChange={(e) => setMapa(e.target.value)}>{mapas.map((m) => <option key={m} value={m}>{nomeMapa(m)}</option>)}</select>
+          <select className="campo mt-1 w-full" value={mapa} onChange={(e) => setMapa(e.target.value)}><option value={VETO}>Decidir no veto</option>{mapas.map((m) => <option key={m} value={m}>{nomeMapa(m)}</option>)}</select>
         </label>
         <button type="button" disabled={ocupado || marcados.length < 2} onClick={criar} className="botao-principal w-full">{modo === "CAPITAES" ? "Começar escolha" : "Montar times"}</button>
       </section>
@@ -146,15 +147,18 @@ function NovaPartida({ jogadores, mapas, ocupado, executar }: { jogadores: Jogad
 
 function PartidaAtiva({ partida: p, ocupado, executar }: { partida: PartidaVisao; ocupado: boolean; executar: Executar }) {
   const url = `/api/lan/partidas/${p.id}`;
-  const titulo = p.status === "ESCOLHA" ? `Vez de ${p.vez ? p[p.vez].jogadores[0]?.nickname : ""}` : p.status === "PRONTA" ? "Times prontos" : `${p.A.placar} a ${p.B.placar}`;
+  const titulo = p.status === "VETO" ? `${p.veto?.vez ? p[p.veto.vez].jogadores[0]?.nickname : ""} bane um mapa` : p.status === "ESCOLHA" ? `Vez de ${p.vez ? p[p.vez].jogadores[0]?.nickname : ""}` : p.status === "PRONTA" ? "Times prontos" : `${p.A.placar} a ${p.B.placar}`;
   return (
     <section className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div><p className="text-secondary">{nomeMapa(p.mapa)}</p><h2 className="font-display text-3xl font-semibold">{titulo}</h2></div>
+        <div><p className="text-secondary">{nomeMapa(p.mapa) || "Mapa no veto"}</p><h2 className="font-display text-3xl font-semibold">{titulo}</h2></div>
         <button type="button" disabled={ocupado} onClick={() => { if (confirm("Cancelar esta partida? As estatísticas dela serão descartadas.")) void executar(() => chamar(url, "PATCH", { acao: "cancelar" })); }} className="botao text-defeat">Cancelar partida</button>
       </div>
       {p.status === "ESCOLHA" && <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">{p.disponiveis.map((j) => (
         <li key={j.steamId}><button type="button" disabled={ocupado} onClick={() => executar(() => chamar(url, "PATCH", { acao: "escolher", steamId: j.steamId }))} className="flex min-h-16 w-full items-center gap-3 rounded-componente border border-border bg-surface px-4 text-left text-lg font-medium hover:border-primary disabled:opacity-60"><Avatar jogador={j} tamanho="size-10" /><span className="truncate">{j.nickname}</span></button></li>))}</ul>}
+      {p.status === "VETO" && p.veto && <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">{p.veto.mapas.map(({ mapa, banidoPor }) => (
+        <li key={mapa}><button type="button" disabled={ocupado || banidoPor !== null} onClick={() => executar(() => chamar(url, "PATCH", { acao: "banir", mapa }))} className="flex min-h-16 w-full items-center justify-between gap-3 rounded-componente border border-border bg-surface px-4 text-left text-lg font-medium enabled:hover:border-defeat disabled:text-tertiary"><span className={banidoPor ? "line-through" : ""}>{nomeMapa(mapa)}</span>{banidoPor && <span className="truncate text-sm">{p[banidoPor].nome}</span>}</button></li>))}</ul>}
+      {(p.status === "VETO" || p.status === "PRONTA") && p.veto?.mapas.some((m) => m.banidoPor) && <button type="button" disabled={ocupado} onClick={() => executar(() => chamar(url, "PATCH", { acao: "desfazer-ban" }))} className="botao">Desfazer último ban</button>}
       {p.status === "PRONTA" && <Comando url={url} />}
       {p.status === "AO_VIVO"
         ? <div className="grid gap-4 lg:grid-cols-2">{LADOS.map((l) => <Placar key={l} time={p[l]} venceu={false} />)}</div>

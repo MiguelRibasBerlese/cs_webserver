@@ -7,7 +7,7 @@ import type { EstadoPartida, EstatisticaJogador, EventoPartida, RoundJogado } fr
  * - `map_result` e o último `round_end` são enviados em paralelo e podem chegar trocados.
  */
 export function aplicarEvento(estado: EstadoPartida, evento: EventoPartida): EstadoPartida {
-  if (estado.status === "CANCELADA" || estado.status === "ESCOLHA") return estado;
+  if (["CANCELADA", "ESCOLHA", "VETO"].includes(estado.status)) return estado;
 
   if (evento.tipo === "INICIO") {
     return estado.status === "ENCERRADA"
