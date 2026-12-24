@@ -33,6 +33,11 @@ export async function salvarJogador(j: JogadorLan): Promise<void> {
   await prisma.jogador.upsert({ where: { steamId: j.steamId }, create: { steamId: j.steamId, ...dados }, update: dados });
 }
 
+/** Quem já existe mantém o apelido, porque o organizador pode ter ajustado. */
+export async function registrarPelaSteam(j: JogadorLan): Promise<void> {
+  await prisma.jogador.upsert({ where: { steamId: j.steamId }, create: j, update: j.avatarUrl ? { avatarUrl: j.avatarUrl } : {} });
+}
+
 /** Só apaga quem não tem histórico na plataforma principal. Devolve se apagou. */
 export async function removerJogador(steamId: string): Promise<boolean> {
   return (await prisma.jogador.deleteMany({ where: { steamId, desempenhos: { none: {} } } })).count > 0;

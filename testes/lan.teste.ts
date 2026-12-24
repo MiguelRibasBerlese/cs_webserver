@@ -5,6 +5,7 @@ import { montarConfigMatchzy } from "../src/aplicacao/lan/config-matchzy.ts";
 import { aplicarEvento } from "../src/dominio/lan/partida.ts";
 import { calcularAdr, elegerMvp, montarRanking } from "../src/dominio/lan/pontuacao.ts";
 import { disponiveis, equilibrar, escolhaCompleta, escolherJogador, iniciarComCapitaes, ladoDaVez, sortear } from "../src/dominio/lan/times.ts";
+import { confirmarRetorno, urlDeEntrada } from "../src/infra/lan/openid.ts";
 import { urlBase } from "../src/infra/lan/url.ts";
 import type { EstadoPartida, EstatisticaJogador } from "../src/dominio/lan/tipos.ts";
 
@@ -124,4 +125,56 @@ test("endereço enviado ao servidor: URL_PUBLICA, depois produção da Vercel, d
       else process.env[nome] = valor;
     }
   }
+});
+
+const RETORNO = "https://lan.exemplo.app/api/lan/steam/retorno?estado=abc";
+const resposta = (extra: Record<string, string> = {}) => new URLSearchParams({
+  estado: "abc",
+  "openid.ns": "http://specs.openid.net/auth/2.0",
+  "openid.mode": "id_res",
+  "openid.op_endpoint": "https://steamcommunity.com/openid/login",
+  "openid.claimed_id": `https://steamcommunity.com/openid/id/${id(1)}`,
+  "openid.identity": `https://steamcommunity.com/openid/id/${id(1)}`,
+  "openid.return_to": RETORNO,
+  "openid.response_nonce": "2026-12-27T20:00:00Zx",
+  "openid.assoc_handle": "1234567890",
+  "openid.signed": "signed,op_endpoint,claimed_id,identity,return_to,response_nonce,assoc_handle",
+  "openid.sig": "assinatura",
+  ...extra,
+});
+
+test("login Steam: aceita só o que a Steam confirma, e pergunta só à Steam", async () => {
+  const pedidos: { url: string; corpo: URLSearchParams }[] = [];
+  const steam = (texto: string): typeof fetch => async (url, opcoes) => {
+    pedidos.push({ url: String(url), corpo: opcoes?.body as URLSearchParams });
+    return new Response(texto);
+  };
+  assert.equal(await confirmarRetorno(resposta(), RETORNO, steam("ns:http://specs.openid.net/auth/2.0\nis_valid:true\n")), id(1));
+  assert.equal(pedidos[0].url, "https://steamcommunity.com/openid/login");
+  assert.equal(pedidos[0].corpo.get("openid.mode"), "check_authentication");
+  assert.equal(pedidos[0].corpo.has("estado"), false);
+  assert.equal(await confirmarRetorno(resposta(), RETORNO, steam("ns:x\nis_valid:false\n")), null);
+});
+
+test("login Steam: resposta adulterada é recusada sem consultar a Steam", async () => {
+  const proibido: typeof fetch = async () => { throw new Error("não deveria consultar"); };
+  const repetida = resposta();
+  repetida.append("openid.claimed_id", `https://steamcommunity.com/openid/id/${id(2)}`);
+  const ruins = [
+    resposta({ "openid.op_endpoint": "https://falsa.exemplo/openid/login" }),
+    resposta({ "openid.claimed_id": `https://falsa.exemplo/openid/id/${id(1)}` }),
+    resposta({ "openid.identity": `https://steamcommunity.com/openid/id/${id(2)}` }),
+    resposta({ "openid.return_to": "https://outro.exemplo/retorno" }),
+    resposta({ "openid.mode": "cancel" }),
+    resposta({ "openid.signed": "op_endpoint,return_to" }),
+    repetida,
+  ];
+  for (const r of ruins) assert.equal(await confirmarRetorno(r, RETORNO, proibido), null);
+});
+
+test("login Steam: o endereço de entrada volta para o nosso site", () => {
+  const url = new URL(urlDeEntrada(RETORNO));
+  assert.equal(url.origin, "https://steamcommunity.com");
+  assert.equal(url.searchParams.get("openid.return_to"), RETORNO);
+  assert.equal(url.searchParams.get("openid.realm"), "https://lan.exemplo.app");
 });

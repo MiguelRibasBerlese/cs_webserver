@@ -55,6 +55,8 @@ console da FireGames; o MatchZy baixa a partida e envia cada round para o site; 
 telão (`/lan/telao`) consulta o estado a cada 2 segundos.
 
 - Regras puras em `src/dominio/lan/`, testadas em `testes/lan.teste.ts` (`npm test`).
+- Cadastro dos jogadores em `/lan/cadastro` com "Entrar com a Steam" (OpenID, sem chave de API).
+  Só cadastra: não cria sessão nem dá acesso ao painel. O cadastro manual do painel fica de reserva.
 - Entrada do MatchZy validada em `src/aplicacao/lan/esquemas.ts`.
 - `npm run lan:simular -- '<comando do painel>'` faz o papel do servidor de CS2.
 - Variáveis em `.env.exemplo`: `SENHA_ORGANIZADOR`, `SEGREDO_LAN`, `URL_PUBLICA`.
@@ -73,7 +75,7 @@ confirmada. O que a versão 0.8.15 obriga (conferido no código-fonte dela):
 
 MVP: maior nota do time vencedor. Pesos em `src/dominio/lan/pontuacao.ts`.
 
-Conferido de novo em 2026-12-24, fora da máquina do dono: 14 testes, TypeScript, ESLint,
+Conferido de novo em 2026-12-24, fora da máquina do dono: 17 testes, TypeScript, ESLint,
 migrations em PostgreSQL vazio, build com `next/font/google` e duas partidas simuladas.
 
 Publicação: a produção da Vercel sai da `main`. O servidor de CS2 precisa usar o endereço
@@ -83,7 +85,7 @@ O build de produção da Vercel aplica as migrations pendentes (`build:vercel`),
 `VERCEL_ENV=production`. `migrate deploy` nunca apaga nem reinicia o banco.
 
 Pendente: teste contra o servidor real, porque o `-fg6` é uma modificação da
-FireGames que não temos como ler. Login é por senha única; o login Steam segue na Etapa 2.
+FireGames que não temos como ler. O painel é por senha única; sessão de membro com Steam segue na Etapa 2.
 
 ## ETAPAS CONCLUÍDAS
 

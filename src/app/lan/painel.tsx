@@ -40,11 +40,23 @@ export function Painel({ inicial, jogadoresIniciais, mapas }: { inicial: EstadoL
 
   const p = estado.partida;
   const ativa = p && p.status !== "ENCERRADA" ? p : null;
+  const montando = !ativa;
+  // Os jogadores se cadastram sozinhos pela Steam: a lista precisa aparecer sem recarregar.
+  useEffect(() => {
+    if (!montando) return;
+    const id = setInterval(() => {
+      chamar<JogadorLan[]>("/api/lan/jogadores").then(setJogadores, () => undefined); // a queda de conexão já é avisada pelo useEstado
+    }, 5000);
+    return () => clearInterval(id);
+  }, [montando]);
   return (
     <main className="mx-auto max-w-6xl space-y-10 p-4 pb-20 sm:p-8">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">Painel da LAN</h1>
-        <Link href="/lan/telao" target="_blank" className="botao">Abrir telão</Link>
+        <div className="flex flex-wrap gap-3">
+          <Link href="/lan/cadastro" target="_blank" className="botao">Página de cadastro</Link>
+          <Link href="/lan/telao" target="_blank" className="botao">Abrir telão</Link>
+        </div>
       </header>
       <p role="alert" className={`rounded-componente border border-defeat px-4 py-3 text-defeat ${aviso || !conectado ? "" : "hidden"}`}>{aviso || "Sem conexão com o site."}</p>
       {ativa ? <PartidaAtiva partida={ativa} ocupado={ocupado} executar={executar} /> : <NovaPartida jogadores={jogadores} mapas={mapas} ocupado={ocupado} executar={executar} />}
@@ -83,8 +95,11 @@ function NovaPartida({ jogadores, mapas, ocupado, executar }: { jogadores: Jogad
   return (
     <div className="grid gap-8 lg:grid-cols-[1.4fr_1fr]">
       <section className="space-y-4">
-        <h2 className="font-display text-2xl font-semibold">Quem veio <span className="font-mono text-lg text-secondary">{marcados.length}</span></h2>
-        {jogadores.length === 0 && <p className="text-secondary">Cadastre o primeiro jogador pelo link do perfil da Steam.</p>}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-display text-2xl font-semibold">Quem veio <span className="font-mono text-lg text-secondary">{marcados.length}</span></h2>
+          {jogadores.length > 0 && <button type="button" className="botao" onClick={() => setPresentes(marcados.length === jogadores.length ? [] : jogadores.map((j) => j.steamId))}>{marcados.length === jogadores.length ? "Desmarcar todos" : "Marcar todos"}</button>}
+        </div>
+        {jogadores.length === 0 && <p className="text-secondary">Mande a página de cadastro para os jogadores. Quem entrar com a Steam aparece aqui.</p>}
         <ul className="grid gap-2 sm:grid-cols-2">
           {jogadores.map((j) => (
             <li key={j.steamId} className="flex items-center rounded-componente border border-border bg-surface has-checked:border-primary has-checked:bg-surface-high">
@@ -96,6 +111,7 @@ function NovaPartida({ jogadores, mapas, ocupado, executar }: { jogadores: Jogad
             </li>
           ))}
         </ul>
+        <p className="pt-2 text-sm text-secondary">Se alguém não conseguir entrar com a Steam, cadastre aqui:</p>
         <form onSubmit={cadastrar} className="grid gap-3 sm:grid-cols-[1.6fr_1fr_auto] sm:items-end">
           <label className="text-sm text-secondary">Link do perfil ou SteamID64<input name="perfil" required className="campo mt-1 w-full" /></label>
           <label className="text-sm text-secondary">Apelido (opcional)<input name="nickname" maxLength={32} className="campo mt-1 w-full" /></label>
