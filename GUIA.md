@@ -87,6 +87,25 @@ de produção, porque os de preview podem pedir login. Na Vercel, `URL_PUBLICA` 
 O build de produção da Vercel aplica as migrations pendentes (`build:vercel`), só em
 `VERCEL_ENV=production`. `migrate deploy` nunca apaga nem reinicia o banco.
 
+### Visual do modo LAN  ·  2026-12-24
+
+Redesign total pedido pelo dono do projeto. Substitui, nas telas da LAN, a paleta e as regras visuais da
+Seção 3 e do `DESIGN.md` (inclusive a tabela de tradução do protótipo, mais abaixo).
+
+- Preto e laranja, a cor do abacaxi da logo. Tokens em `src/app/globals.css`.
+- O time A é sempre laranja e o B, sempre claro, em todas as telas. Não use azul para um time: laranja e azul
+  são as cores de TR e CT no jogo, e aqui a cor é do time, que troca de lado.
+- As animações partem da granada da logo: explosão circular e ondas de choque. Cada round é uma bala.
+- Uma fonte só, a Saira, com largura variável. Logo do grupo em `public/logo/`.
+- Telão em `src/app/lan/telao/`: tudo é medido em `--u` (1px numa tela de 1920x1080), então cabe em qualquer TV sem rolar.
+  No celular, a página rola e as cenas do fim ficam uma embaixo da outra.
+- `eventos.ts` compara duas leituras do estado e decide as animações de tela cheia (mapa, início, round).
+  Só usa dados que o MatchZy envia no fim do round.
+- No fim da partida o telão reveza MVP, placar e ranking. As setas do teclado trocam de cena.
+- `/lan/demo` mostra uma partida inventada do começo ao fim, sem banco. Serve para conferir a TV antes da LAN.
+- `public/qr-cadastro.svg` aponta para o endereço de produção. Se o endereço mudar, gere outro.
+- Dependências novas: `motion` (animações) e `canvas-confetti` (MVP).
+
 Pendente: teste contra o servidor real, porque o `-fg6` é uma modificação da
 FireGames que não temos como ler. O painel é por senha única; sessão de membro com Steam segue na Etapa 2.
 

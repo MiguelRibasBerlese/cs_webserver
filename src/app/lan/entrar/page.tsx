@@ -1,6 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { Marca } from "../componentes";
 
 export default function Entrar() {
   const roteador = useRouter();
@@ -24,7 +25,8 @@ export default function Entrar() {
 
   return (
     <main className="mx-auto flex min-h-[100dvh] max-w-sm flex-col justify-center p-6">
-      <h1 className="font-display text-4xl font-semibold tracking-tight">Painel da LAN</h1>
+      <Marca versao="horizontal" className="mb-10 h-24 self-start" />
+      <h1 className="titulo text-5xl">Painel da LAN</h1>
       <form onSubmit={enviar} className="mt-8 space-y-4">
         <label className="block text-secondary">Senha do organizador
           <input name="senha" type="password" required autoComplete="current-password" className="campo mt-2 w-full" />
