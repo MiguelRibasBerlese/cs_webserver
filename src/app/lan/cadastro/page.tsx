@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { listarJogadores } from "@/infra/lan/repositorio";
 import { Avatar, Marca } from "../componentes";
 
@@ -24,6 +25,7 @@ export default async function PaginaCadastro({ searchParams }: { searchParams: P
       {aviso && <p role="status" className={`chega rounded-componente px-4 py-3 text-center text-lg font-bold text-(--color-base) ${aviso.cor}`}>{aviso.texto}</p>}
       {/* Link comum: o destino é um redirecionamento para fora do site. */}
       <a href="/api/lan/steam/entrar" className="botao-principal min-h-16 text-xl">Entrar com a Steam</a>
+      <Link href="/lan/estatisticas" className="botao">Ver times e estatísticas</Link>
       <section className="space-y-4">
         <h2 className="titulo text-3xl">Já entraram <span className="text-laranja">{jogadores.length}</span></h2>
         {jogadores.length === 0 && <p className="text-secondary">Ninguém ainda. Seja o primeiro.</p>}

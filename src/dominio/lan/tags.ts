@@ -36,6 +36,7 @@ const REGRAS: Regra[] = [
 
 /**
  * Uma tag por jogador, sem repetir: cada um leva aquilo em que mais se afastou da média da partida.
+ * Quem ficou abaixo da média não leva a tag: "Trator" com 7 de dano por round vira piada.
  * O motivo mostra o número da pessoa, sem dizer que ela foi a melhor, porque o líder pode ter levado outra tag.
  */
 export function distribuirTags(estatisticas: EstatisticaJogador[]): Map<string, Tag> {
@@ -45,7 +46,7 @@ export function distribuirTags(estatisticas: EstatisticaJogador[]): Map<string, 
     const media = valores.reduce((a, b) => a + b, 0) / (valores.length || 1);
     const desvio = Math.sqrt(valores.reduce((s, v) => s + (v - media) ** 2, 0) / (valores.length || 1)) || 1;
     return emJogo.flatMap((e, i) =>
-      valores[i] >= regra.minimo ? [{ regra, e, pontos: (valores[i] - media) / desvio + (regra.bonus ?? 0) }] : []);
+      valores[i] >= regra.minimo && valores[i] >= media ? [{ regra, e, pontos: (valores[i] - media) / desvio + (regra.bonus ?? 0) }] : []);
   }).sort((a, b) => b.pontos - a.pontos);
 
   const tags = new Map<string, Tag>();

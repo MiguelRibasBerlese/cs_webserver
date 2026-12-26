@@ -4,6 +4,8 @@ import type { Lado } from "@/dominio/lan/tipos";
 export type Momento =
   | { tipo: "MAPA"; mapa: string }
   | { tipo: "INICIO" }
+  | { tipo: "SORTEIO" }
+  | { tipo: "ESCOLHA"; lado: Lado; jogador: LinhaPlacar }
   | { tipo: "ROUND"; lado: Lado; numero: number; destaque: { jogador: LinhaPlacar; kills: number } | null };
 
 /** Rounds para vencer na regra padrão do CS2 (24 no tempo normal). */
@@ -17,9 +19,18 @@ export function ganhosDeKill(antes: PartidaVisao, agora: PartidaVisao): Record<s
   return Object.fromEntries(todos(agora).map((j) => [j.steamId, j.kills - (anteriores.get(j.steamId) ?? 0)]).filter(([, n]) => Number(n) > 0));
 }
 
+/** Só conta quando entrou um jogador: duas escolhas entre leituras não dá para apresentar uma por uma. */
+function quemEntrou(antes: PartidaVisao, agora: PartidaVisao): { lado: Lado; jogador: LinhaPlacar } | null {
+  const novos = (["A", "B"] as const).flatMap((lado) => agora[lado].jogadores.filter((j) => !antes[lado].jogadores.some((x) => x.steamId === j.steamId)).map((jogador) => ({ lado, jogador })));
+  return novos.length === 1 ? novos[0] : null;
+}
+
 /** O que merece uma animação de tela cheia. Só anuncia round quando exatamente um foi somado: pulo ou volta de placar não vira festa. */
 export function detectarMomento(antes: PartidaVisao | null, agora: PartidaVisao | null): Momento | null {
-  if (!antes || !agora || antes.id !== agora.id) return null;
+  if (!agora) return null;
+  if (antes?.id !== agora.id) return agora.modo !== "CAPITAES" && (agora.status === "VETO" || agora.status === "PRONTA") ? { tipo: "SORTEIO" } : null;
+  const escolhido = antes.status === "ESCOLHA" ? quemEntrou(antes, agora) : null;
+  if (escolhido) return { tipo: "ESCOLHA", ...escolhido };
   if (antes.status === "VETO" && agora.status === "PRONTA") return { tipo: "MAPA", mapa: agora.mapa };
   if (antes.status === "PRONTA" && agora.status === "AO_VIVO") return { tipo: "INICIO" };
   if (antes.status !== "AO_VIVO" || agora.status !== "AO_VIVO") return null;
