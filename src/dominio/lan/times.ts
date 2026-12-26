@@ -65,36 +65,27 @@ export function sortear(jogadores: JogadorLan[], aleatorio: () => number): Escol
   return { jogadores, timeA: ordem.slice(0, vagas), timeB: ordem.slice(vagas, vagas * 2) };
 }
 
-/** Força bruta: com 10 jogadores são 252 divisões. Quem não tem nota vale a média. */
-export function equilibrar(jogadores: JogadorLan[], notas: Map<string, number>, aleatorio: () => number): Escolha {
-  const base = sortear(jogadores, aleatorio);
-  const emQuadra = [...base.timeA, ...base.timeB];
-  const conhecidas = emQuadra.flatMap((id) => notas.get(id) ?? []);
-  const media = conhecidas.length ? conhecidas.reduce((a, b) => a + b, 0) / conhecidas.length : 1;
-  const forca = emQuadra.map((id) => notas.get(id) ?? media);
-  const total = forca.reduce((a, b) => a + b, 0);
-  const vagas = base.timeA.length;
+/** Troca dois jogadores de time. Cada um assume a posição do outro, inclusive a de capitão. */
+export function trocarJogadores(escolha: Escolha, a: string, b: string): Escolha {
+  const ladoDe = (id: string) => (escolha.timeA.includes(id) ? "A" : escolha.timeB.includes(id) ? "B" : null);
+  if (!ladoDe(a) || !ladoDe(b) || ladoDe(a) === ladoDe(b)) throw new ErroDeEscolha("Escolha um jogador de cada time.");
+  const trocar = (ids: string[]) => ids.map((id) => (id === a ? b : id === b ? a : id));
+  return { ...escolha, timeA: trocar(escolha.timeA), timeB: trocar(escolha.timeB) };
+}
 
-  let melhor: number[] = [];
-  let menorDiferenca = Infinity;
-  const combinar = (inicio: number, atual: number[], soma: number): void => {
-    if (atual.length === vagas) {
-      const diferenca = Math.abs(total - 2 * soma);
-      if (diferenca < menorDiferenca) {
-        menorDiferenca = diferenca;
-        melhor = atual;
-      }
-      return;
-    }
-    for (let i = inicio; i < emQuadra.length; i++) combinar(i + 1, [...atual, i], soma + forca[i]);
-  };
-  combinar(0, [], 0);
-
-  return {
-    jogadores,
-    timeA: melhor.map((i) => emQuadra[i]),
-    timeB: emQuadra.filter((_, i) => !melhor.includes(i)),
-  };
+/** Ordem em que cada um entrou no time, com os capitães primeiro. */
+export function ordemDeEntrada(escolha: Escolha): { steamId: string; lado: Lado }[] {
+  const ordem: { steamId: string; lado: Lado }[] = [];
+  const total = escolha.timeA.length + escolha.timeB.length;
+  let [a, b] = [0, 0];
+  while (ordem.length < total) {
+    // Capitães (A, B) e depois a mesma ordem de `ladoDaVez`: A, B, B, A, A, B, B, A.
+    const n = ordem.length;
+    const lado: Lado = n < 2 ? (n === 0 ? "A" : "B") : Math.floor((n - 1) / 2) % 2 === 0 ? "A" : "B";
+    const usarA = lado === "A" ? a < escolha.timeA.length : b >= escolha.timeB.length;
+    ordem.push(usarA ? { steamId: escolha.timeA[a++], lado: "A" } : { steamId: escolha.timeB[b++], lado: "B" });
+  }
+  return ordem;
 }
 
 export function nomeDoTime(escolha: Escolha, lado: Lado): string {

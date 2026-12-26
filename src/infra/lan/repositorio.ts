@@ -1,15 +1,9 @@
 import { Prisma, type PartidaLan } from "@prisma/client";
-import { esquemaEscolha, esquemaEstatisticas, esquemaRounds, esquemaVeto } from "../../aplicacao/lan/esquemas";
-import type { Escolha, EstadoPartida, JogadorLan, ModoEscolha, Veto } from "../../dominio/lan/tipos";
+import { esquemaEscolha, esquemaEstatisticas, esquemaRounds, esquemaTier, esquemaVeto } from "../../aplicacao/lan/esquemas";
+import type { PartidaCompleta } from "../../aplicacao/lan/visao";
+import type { Forca } from "../../dominio/lan/forca";
+import type { Escolha, JogadorLan, ModoEscolha, Veto } from "../../dominio/lan/tipos";
 import { prisma } from "../prisma";
-
-export interface PartidaCompleta extends EstadoPartida {
-  id: number;
-  modo: ModoEscolha;
-  mapa: string;
-  escolha: Escolha;
-  veto: Veto | null;
-}
 
 export class ErroDeConflito extends Error {}
 
@@ -44,6 +38,24 @@ export async function registrarPelaSteam(j: JogadorLan): Promise<void> {
 /** Só apaga quem não tem histórico na plataforma principal. Devolve se apagou. */
 export async function removerJogador(steamId: string): Promise<boolean> {
   return (await prisma.jogador.deleteMany({ where: { steamId, desempenhos: { none: {} } } })).count > 0;
+}
+
+/** Level, tier e HLTV são opinião do grupo: nunca saem em rota pública. */
+export async function listarForcas(): Promise<(Forca & { steamId: string; nickname: string })[]> {
+  const linhas = await prisma.jogador.findMany({ select: { steamId: true, nickname: true, nivelLan: true, tierLan: true, hltvLan: true }, orderBy: { nickname: "asc" } });
+  return linhas.map((l) => ({ steamId: l.steamId, nickname: l.nickname, nivel: l.nivelLan, tier: esquemaTier.nullable().parse(l.tierLan), hltv: l.hltvLan }));
+}
+
+export async function salvarForcas(forcas: (Forca & { steamId: string })[]): Promise<number> {
+  const resultados = await prisma.$transaction(forcas.map((f) =>
+    prisma.jogador.updateMany({ where: { steamId: f.steamId }, data: { nivelLan: f.nivel, tierLan: f.tier, hltvLan: f.hltv } })));
+  return resultados.reduce((soma, r) => soma + r.count, 0);
+}
+
+/** Inclui a cancelada: cancelar e criar de novo é o jeito de pedir outra divisão. */
+export async function ultimaEscolha(): Promise<Escolha | null> {
+  const linha = await prisma.partidaLan.findFirst({ orderBy: { id: "desc" }, select: { escolha: true } });
+  return linha && esquemaEscolha.parse(linha.escolha);
 }
 
 export async function buscarPartida(id: number): Promise<PartidaCompleta | null> {

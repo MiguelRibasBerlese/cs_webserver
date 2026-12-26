@@ -20,6 +20,10 @@ model Jogador {
   avatarUrl     String?
   nivelGc       Int?
   ratingGc      Int?
+  // Avaliação do grupo para equilibrar os times da LAN. Só o organizador vê.
+  nivelLan      Float?
+  tierLan       String?
+  hltvLan       Float?
   papel         Papel     @default(MEMBRO)
   criadoEm      DateTime  @default(now())
   desempenhos   Desempenho[]

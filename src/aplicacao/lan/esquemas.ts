@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { VETO } from "../../dominio/lan/veto.ts";
+import { TIERS, type Forca } from "../../dominio/lan/forca.ts";
+import { ErroDeEscolha } from "../../dominio/lan/times.ts";
 import type { EventoPartida, EstatisticaJogador, Lado } from "../../dominio/lan/tipos";
 
 export const MAPAS = [
@@ -24,16 +26,26 @@ export const esquemaEstatisticas = z.array(
   z.object({
     steamId: esquemaSteamId, nickname: z.string(), lado: esquemaLado,
     kills: inteiro, deaths: inteiro, assists: inteiro, dano: inteiro, headshots: inteiro,
-    roundsJogados: inteiro, k3: inteiro, k4: inteiro, k5: inteiro,
+    roundsJogados: inteiro,
+    // Partidas gravadas antes destes campos valem zero.
+    danoUtilitario: inteiro.default(0), cegados: inteiro.default(0), k2: inteiro.default(0),
+    k3: inteiro, k4: inteiro, k5: inteiro,
     clutch1v1: inteiro, clutch1v2: inteiro, mvpsRound: inteiro,
   }),
 );
-export const esquemaRounds = z.array(z.object({ numero: inteiro, vencedor: esquemaLado }));
+export const esquemaRounds = z.array(
+  z.object({
+    numero: inteiro, vencedor: esquemaLado,
+    destaque: z.object({ steamId: esquemaSteamId, kills: inteiro, dano: inteiro }).optional(),
+  }),
+);
 
 export const esquemaNovoJogador = z.object({
   perfil: z.string().trim().min(2).max(200),
   nickname: z.string().trim().max(32).optional(),
 });
+
+const esquemaPares = z.array(z.tuple([esquemaSteamId, esquemaSteamId])).max(20).default([]);
 
 export const esquemaNovaPartida = z
   .object({
@@ -42,6 +54,7 @@ export const esquemaNovaPartida = z
     presentes: z.array(esquemaSteamId).min(2).max(12),
     capitaoA: esquemaSteamId.optional(),
     capitaoB: esquemaSteamId.optional(),
+    juntos: esquemaPares, separados: esquemaPares,
   })
   .refine((d) => d.modo !== "CAPITAES" || (d.capitaoA && d.capitaoB), "Escolha os dois capitães.");
 
@@ -49,8 +62,31 @@ export const esquemaAcao = z.discriminatedUnion("acao", [
   z.object({ acao: z.literal("escolher"), steamId: esquemaSteamId }),
   z.object({ acao: z.literal("banir"), mapa: z.string().max(40) }),
   z.object({ acao: z.literal("desfazer-ban") }),
+  z.object({ acao: z.literal("trocar"), a: esquemaSteamId, b: esquemaSteamId }),
   z.object({ acao: z.literal("cancelar") }),
 ]);
+
+export const esquemaTier = z.enum(TIERS);
+const camposDaForca = {
+  nivel: z.number().min(1, "O level vai de 1 a 20.").max(20, "O level vai de 1 a 20.").nullable(),
+  tier: esquemaTier.nullable(),
+  hltv: z.number().min(0.1, "HLTV fora do esperado.").max(3, "HLTV fora do esperado.").nullable(),
+};
+export const esquemaForca = z.object({ steamId: esquemaSteamId, ...camposDaForca });
+export const esquemaImportacao = z.object({ texto: z.string().max(20_000) });
+
+/** Uma linha por jogador: `apelido, outro apelido | tier | level | hltv`. Tier, level e HLTV podem ficar vazios. */
+export function lerListaDeForcas(texto: string): (Forca & { apelidos: string[] })[] {
+  const linhas = texto.split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith("#"));
+  return linhas.map((linha) => {
+    const [nomes = "", tier = "", nivel = "", hltv = ""] = linha.split("|").map((c) => c.trim());
+    const numero = (t: string) => (t ? Number(t.replace(",", ".")) : null);
+    const lido = z.object(camposDaForca).safeParse({ tier: tier.toUpperCase() || null, nivel: numero(nivel), hltv: numero(hltv) });
+    const apelidos = nomes.split(",").map((n) => n.trim()).filter(Boolean);
+    if (!lido.success || !apelidos.length) throw new ErroDeEscolha(`Não entendi esta linha: ${linha.slice(0, 80)}`);
+    return { ...lido.data, apelidos };
+  });
+}
 
 // Dano pode passar do inteiro esperado em partidas longas, por isso sem teto. Campos ausentes viram zero.
 const contagem = z.number().int().catch(0).transform((n) => Math.max(0, n));
@@ -64,7 +100,8 @@ const esquemaTimeMatchzy = z.object({
         stats: z.object({
           kills: contagem, deaths: contagem, assists: contagem, damage: contagem,
           headshot_kills: contagem, rounds_played: contagem,
-          "3k": contagem, "4k": contagem, "5k": contagem,
+          utility_damage: contagem, enemies_flashed: contagem,
+          "2k": contagem, "3k": contagem, "4k": contagem, "5k": contagem,
           "1v1": contagem, "1v2": contagem, mvp: contagem,
         }),
       }),
@@ -89,7 +126,8 @@ function traduzirTime(time: TimeMatchzy, lado: Lado): EstatisticaJogador[] {
       steamId: p.steamid, nickname: p.name, lado,
       kills: p.stats.kills, deaths: p.stats.deaths, assists: p.stats.assists, dano: p.stats.damage,
       headshots: p.stats.headshot_kills, roundsJogados: p.stats.rounds_played,
-      k3: p.stats["3k"], k4: p.stats["4k"], k5: p.stats["5k"],
+      danoUtilitario: p.stats.utility_damage, cegados: p.stats.enemies_flashed,
+      k2: p.stats["2k"], k3: p.stats["3k"], k4: p.stats["4k"], k5: p.stats["5k"],
       clutch1v1: p.stats["1v1"], clutch1v2: p.stats["1v2"], mvpsRound: p.stats.mvp,
     }));
 }

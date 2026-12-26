@@ -31,6 +31,9 @@ export interface EstatisticaJogador {
   dano: number;
   headshots: number;
   roundsJogados: number;
+  danoUtilitario: number;
+  cegados: number;
+  k2: number;
   k3: number;
   k4: number;
   k5: number;
@@ -42,6 +45,14 @@ export interface EstatisticaJogador {
 export interface RoundJogado {
   numero: number;
   vencedor: Lado;
+  /** Quem mais causou dano no round. Falta quando um evento se perdeu. */
+  destaque?: DestaqueDoRound;
+}
+
+export interface DestaqueDoRound {
+  steamId: string;
+  kills: number;
+  dano: number;
 }
 
 export interface EstadoPartida {

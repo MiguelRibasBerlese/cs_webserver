@@ -4,9 +4,9 @@ import type { PartidaVisao } from "../src/aplicacao/lan/estado.ts";
 import { detectarMomento, situacaoDoTime } from "../src/app/lan/telao/eventos.ts";
 import type { Lado, StatusPartida } from "../src/dominio/lan/tipos.ts";
 
-const jogador = (steamId: string, kills: number) => ({ steamId, nickname: steamId, avatarUrl: null, kills, deaths: 0, assists: 0, adr: 0, hs: 0, mvpsRound: 0, nota: 0 });
+const jogador = (steamId: string, kills: number) => ({ steamId, nickname: steamId, avatarUrl: null, kills, deaths: 0, assists: 0, adr: 0, hs: 0, mvpsRound: 0, nota: 0, tag: null });
 const partida = (a: number, b: number, extra: { status?: StatusPartida; id?: number; killsA?: number; killsB?: number; rounds?: string } = {}): PartidaVisao => ({
-  id: extra.id ?? 1, status: extra.status ?? "AO_VIVO", modo: "SORTEIO", mapa: "de_mirage", vez: null, disponiveis: [], veto: null, mvp: null,
+  id: extra.id ?? 1, status: extra.status ?? "AO_VIVO", modo: "SORTEIO", mapa: "de_mirage", vez: null, disponiveis: [], veto: null, mvp: null, ordem: [], destaques: [],
   A: { nome: "Time A", placar: a, jogadores: [jogador("a", extra.killsA ?? 0)] },
   B: { nome: "Time B", placar: b, jogadores: [jogador("b", extra.killsB ?? 0)] },
   rounds: [...(extra.rounds ?? "")].map((v, i) => ({ numero: i + 1, vencedor: v as Lado })),
