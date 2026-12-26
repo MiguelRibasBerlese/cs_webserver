@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { PartidaVisao } from "../src/aplicacao/lan/estado.ts";
 import { detectarMomento, situacaoDoTime } from "../src/app/lan/telao/eventos.ts";
-import type { Lado, StatusPartida } from "../src/dominio/lan/tipos.ts";
+import type { Lado, ModoEscolha, StatusPartida } from "../src/dominio/lan/tipos.ts";
 
 const jogador = (steamId: string, kills: number) => ({ steamId, nickname: steamId, avatarUrl: null, kills, deaths: 0, assists: 0, adr: 0, hs: 0, mvpsRound: 0, nota: 0, tag: null });
-const partida = (a: number, b: number, extra: { status?: StatusPartida; id?: number; killsA?: number; killsB?: number; rounds?: string } = {}): PartidaVisao => ({
-  id: extra.id ?? 1, status: extra.status ?? "AO_VIVO", modo: "SORTEIO", mapa: "de_mirage", vez: null, disponiveis: [], veto: null, mvp: null, ordem: [], destaques: [],
+const partida = (a: number, b: number, extra: { status?: StatusPartida; id?: number; modo?: ModoEscolha; killsA?: number; killsB?: number; rounds?: string } = {}): PartidaVisao => ({
+  id: extra.id ?? 1, status: extra.status ?? "AO_VIVO", modo: extra.modo ?? "SORTEIO", mapa: "de_mirage", vez: null, disponiveis: [], veto: null, mvp: null, ordem: [], destaques: [],
   A: { nome: "Time A", placar: a, jogadores: [jogador("a", extra.killsA ?? 0)] },
   B: { nome: "Time B", placar: b, jogadores: [jogador("b", extra.killsB ?? 0)] },
   rounds: [...(extra.rounds ?? "")].map((v, i) => ({ numero: i + 1, vencedor: v as Lado })),
@@ -46,4 +46,19 @@ test("match point vale mais que sequência, e sequência começa em três", () =
   assert.equal(situacaoDoTime(partida(4, 1, { rounds: "ABAAA" }), "A"), "3 rounds seguidos");
   assert.equal(situacaoDoTime(partida(3, 1, { rounds: "ABAA" }), "A"), null);
   assert.equal(situacaoDoTime(partida(12, 13, { status: "ENCERRADA" }), "A"), null);
+});
+
+test("times sorteados são anunciados uma vez, e com capitães não", () => {
+  const nova = partida(0, 0, { id: 2, status: "VETO" });
+  assert.deepEqual(detectarMomento(partida(13, 2), nova), { tipo: "SORTEIO" });
+  assert.deepEqual(detectarMomento(null, nova), { tipo: "SORTEIO" });
+  assert.equal(detectarMomento(nova, { ...nova }), null);
+  assert.equal(detectarMomento(null, partida(0, 0, { status: "ESCOLHA", modo: "CAPITAES" })), null);
+});
+
+test("quem o capitão escolheu é anunciado, inclusive na última escolha", () => {
+  const antes = partida(0, 0, { status: "ESCOLHA", modo: "CAPITAES" });
+  const agora = { ...antes, B: { ...antes.B, jogadores: [...antes.B.jogadores, jogador("c", 0)] } };
+  assert.deepEqual(detectarMomento(antes, agora), { tipo: "ESCOLHA", lado: "B", jogador: jogador("c", 0) });
+  assert.equal(detectarMomento(antes, { ...agora, status: "VETO" })?.tipo, "ESCOLHA");
 });

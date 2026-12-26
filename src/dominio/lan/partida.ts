@@ -56,7 +56,7 @@ function registrarRound(estado: EstadoPartida, evento: Extract<EventoPartida, { 
 }
 
 /** O MatchZy só manda totais: o que aconteceu no round é a diferença entre dois eventos seguidos. */
-function destaqueDoRound(antes: EstatisticaJogador[], depois: EstatisticaJogador[]): DestaqueDoRound | null {
+export function destaqueDoRound(antes: EstatisticaJogador[], depois: EstatisticaJogador[]): DestaqueDoRound | null {
   const doRound = depois.flatMap((d) => {
     const a = antes.find((x) => x.steamId === d.steamId);
     if (d.roundsJogados !== (a?.roundsJogados ?? 0) + 1) return []; // evento perdido ou round restaurado

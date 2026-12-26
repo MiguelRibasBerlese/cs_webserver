@@ -9,7 +9,8 @@ export default function Inicio() {
         <h1 className="titulo text-center text-6xl md:text-left md:text-8xl">LAN de CS2</h1>
         <nav className="grid gap-3">
           <Link href="/lan/cadastro" className="botao-principal min-h-14 text-lg">Entrar na LAN</Link>
-          <Link href="/lan/telao" className="botao min-h-14 text-lg">Ver o placar</Link>
+          <Link href="/lan/estatisticas" className="botao min-h-14 text-lg">Times e estatísticas</Link>
+          <Link href="/lan/telao" className="botao min-h-14 text-lg">Telão ao vivo</Link>
           <Link href="/lan" className="botao min-h-14 text-lg">Painel do organizador</Link>
         </nav>
       </div>

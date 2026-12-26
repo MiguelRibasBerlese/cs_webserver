@@ -113,7 +113,12 @@ Seção 3 e do `DESIGN.md` (inclusive a tabela de tradução do protótipo, mais
   No celular, a página rola e as cenas do fim ficam uma embaixo da outra.
 - `eventos.ts` compara duas leituras do estado e decide as animações de tela cheia (mapa, início, round).
   Só usa dados que o MatchZy envia no fim do round.
-- No fim da partida o telão reveza MVP, placar e ranking. As setas do teclado trocam de cena.
+- No fim da partida o telão reveza MVP da partida, destaques com as tags, placar, ranking e, a partir da
+  segunda partida, MVP do campeonato. As setas do teclado trocam de cena.
+- `/lan/estatisticas` é aberta a todos: partida atual, ranking e histórico. Não mostra level nem tier.
+- No telão as animações rodam mesmo com os efeitos do Windows desligados. Toda tela aberta recarrega sozinha
+  em até um minuto depois de um deploy (`/lan/versao`).
+- Fotos dos mapas em `public/mapas/`: imagens da Valve, via [MurkyYT/cs2-map-icons](https://github.com/MurkyYT/cs2-map-icons).
 - `/lan/demo` mostra uma partida inventada do começo ao fim, sem banco. Serve para conferir a TV antes da LAN.
 - `public/qr-cadastro.svg` aponta para o endereço de produção. Se o endereço mudar, gere outro.
 - Dependências novas: `motion` (animações) e `canvas-confetti` (MVP).

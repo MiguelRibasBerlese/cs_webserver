@@ -1,7 +1,8 @@
 import { montarVisao, type EstadoLan } from "@/aplicacao/lan/visao";
+import { destaqueDoRound } from "@/dominio/lan/partida";
 import { elegerMvpDoCampeonato, montarRanking } from "@/dominio/lan/pontuacao";
-import { disponiveis, escolherJogador, iniciarComCapitaes, ladoDaVez } from "@/dominio/lan/times";
-import type { Escolha, EstadoPartida, EstatisticaJogador, Lado, StatusPartida, Veto } from "@/dominio/lan/tipos";
+import { disponiveis, escolherJogador, iniciarComCapitaes, sortear, ladoDaVez } from "@/dominio/lan/times";
+import type { Escolha, EstadoPartida, EstatisticaJogador, Lado, ModoEscolha, StatusPartida, Veto } from "@/dominio/lan/tipos";
 import { banir, iniciarVeto, ladoDoVeto, restantes } from "@/dominio/lan/veto";
 
 /** Números inventados com semente fixa: a demonstração é sempre igual. */
@@ -21,8 +22,8 @@ function semente(s: number) {
   };
 }
 
-const visao = (id: number, status: StatusPartida, escolha: Escolha, veto: Veto, jogo: EstadoPartida) =>
-  montarVisao({ ...jogo, id, status, modo: "CAPITAES", mapa: ladoDoVeto(veto) ? "" : restantes(veto)[0], escolha, veto });
+const visao = (id: number, status: StatusPartida, escolha: Escolha, veto: Veto, jogo: EstadoPartida, modo: ModoEscolha = "CAPITAES") =>
+  montarVisao({ ...jogo, id, status, modo, mapa: ladoDoVeto(veto) ? "" : restantes(veto)[0], escolha, veto });
 
 function jogarRound(jogo: EstadoPartida, vencedor: Lado, sorte: () => number): EstadoPartida {
   const estatisticas = jogo.estatisticas.map((e) => ({ ...e, roundsJogados: e.roundsJogados + 1 }));
@@ -46,10 +47,11 @@ function jogarRound(jogo: EstadoPartida, vencedor: Lado, sorte: () => number): E
   const melhor = abater(lado(vencedor), lado(perdedor), 5);
   abater(lado(perdedor), lado(vencedor), Math.floor(sorte() * 5));
   if (melhor) melhor.mvpsRound++;
+  const destaque = destaqueDoRound(jogo.estatisticas, estatisticas) ?? undefined;
   return {
     status: "AO_VIVO", estatisticas,
     placarA: jogo.placarA + (vencedor === "A" ? 1 : 0), placarB: jogo.placarB + (vencedor === "B" ? 1 : 0),
-    rounds: [...jogo.rounds, { numero: jogo.rounds.length + 1, vencedor }],
+    rounds: [...jogo.rounds, { numero: jogo.rounds.length + 1, vencedor, destaque }],
   };
 }
 
@@ -63,15 +65,17 @@ export function montarRoteiro(): Passo[] {
     passos.push({ capitulo, esperaMs, estado: { partida: visao(1, status, escolha, veto, jogo), ranking, mvpCampeonato: elegerMvpDoCampeonato(ranking) } });
 
   passos.push({ capitulo: "Espera", esperaMs: 6000, estado: { partida: null, ranking: [], mvpCampeonato: null } });
-  anotar("Escolha", "ESCOLHA", 2500);
+  const sorteada = sortear(JOGADORES, sorte);
+  passos.push({ capitulo: "Sorteio", esperaMs: 10500, estado: { partida: visao(2, "VETO", sorteada, veto, jogo, "EQUILIBRIO"), ranking: [], mvpCampeonato: null } });
+  anotar("Escolha", "ESCOLHA", 3000);
   while (ladoDaVez(escolha)) {
     escolha = escolherJogador(escolha, disponiveis(escolha)[0].steamId);
-    if (ladoDaVez(escolha)) anotar("Escolha", "ESCOLHA", 2200);
+    if (ladoDaVez(escolha)) anotar("Escolha", "ESCOLHA", 3400);
   }
-  anotar("Veto", "VETO", 2500);
+  anotar("Veto", "VETO", 4200);
   for (const mapa of ["de_nuke", "de_cache", "de_ancient", "de_dust2", "de_anubis", "de_inferno"]) {
     veto = banir(veto, mapa);
-    if (ladoDoVeto(veto)) anotar("Veto", "VETO", 2200);
+    if (ladoDoVeto(veto)) anotar("Veto", "VETO", 3600);
   }
   anotar("Times", "PRONTA", 9000);
 
@@ -80,12 +84,14 @@ export function montarRoteiro(): Passo[] {
     roundsJogados: 0, danoUtilitario: 0, cegados: 0, k2: 0, k3: 0, k4: 0, k5: 0, clutch1v1: 0, clutch1v2: 0, mvpsRound: 0,
   });
   jogo = { ...jogo, status: "AO_VIVO", estatisticas: [...escolha.timeA.map((id) => zerada(id, "A")), ...escolha.timeB.map((id) => zerada(id, "B"))] };
+  // Uma partida anterior, para o ranking e o MVP do campeonato terem o que somar.
+  const anterior = [...VENCEDORES].reverse().reduce((j, v) => jogarRound(j, v, sorte), jogo);
   anotar("Ao vivo", "AO_VIVO", 6000);
   VENCEDORES.forEach((v, i) => {
     jogo = jogarRound(jogo, v, sorte);
     if (i < VENCEDORES.length - 1) anotar("Ao vivo", "AO_VIVO", 7500);
   });
   jogo = { ...jogo, status: "ENCERRADA" };
-  anotar("Final", "ENCERRADA", 60000, montarRanking([jogo]));
+  anotar("Final", "ENCERRADA", 90000, montarRanking([{ ...anterior, status: "ENCERRADA" }, jogo]));
   return passos;
 }

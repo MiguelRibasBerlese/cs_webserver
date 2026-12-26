@@ -135,18 +135,12 @@ export function Placar({ time, lado, venceu = false, ganhos = {} }: { time: Time
   );
 }
 
-export type Fotos = Map<string, string | null>;
-
-/** O ranking não traz foto: ela vem dos jogadores que já estão na tela ou no cadastro. */
-export const fotosDe = (jogadores: JogadorLan[]): Fotos => new Map(jogadores.map((j) => [j.steamId, j.avatarUrl]));
-
 const ORDEM_DO_PODIO = [1, 0, 2];
 
-export function Ranking({ linhas, fotos }: { linhas: LinhaRanking[]; fotos: Fotos }) {
+export function Ranking({ linhas }: { linhas: LinhaRanking[] }) {
   if (!linhas.length) return <p className="text-secondary">O ranking aparece quando a primeira partida terminar.</p>;
   const comPodio = linhas.length >= 3;
   const resto = comPodio ? linhas.slice(3) : linhas;
-  const foto = (l: LinhaRanking) => ({ nickname: l.nickname, avatarUrl: fotos.get(l.steamId) ?? null });
   return (
     <div className="ranking">
       {comPodio && (
@@ -156,7 +150,7 @@ export function Ranking({ linhas, fotos }: { linhas: LinhaRanking[]; fotos: Foto
             return (
               <li key={l.steamId} className={`lugar-${i + 1}`}>
                 <motion.div className="pessoa" initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 + (2 - i) * 0.35, duration: 0.6, ease: SUAVE }}>
-                  <Avatar jogador={foto(l)} className="avatar" />
+                  <Avatar jogador={l} className="avatar" />
                   <span className="nick">{l.nickname}</span>
                 </motion.div>
                 <motion.div className="degrau" initial={{ y: "100%" }} animate={{ y: 0 }} transition={{ delay: (2 - i) * 0.35, duration: 0.8, ease: SUAVE }}>
@@ -176,7 +170,7 @@ export function Ranking({ linhas, fotos }: { linhas: LinhaRanking[]; fotos: Foto
           <tbody>
             {resto.map((l, i) => (
               <motion.tr key={l.steamId} layout="position" initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.15 + i * 0.07, duration: 0.5, ease: SUAVE }}>
-                <th scope="row"><span className="quem"><span className="posicao">{i + (comPodio ? 4 : 1)}</span><Avatar jogador={foto(l)} className="avatar" /><span className="truncate">{l.nickname}</span></span></th>
+                <th scope="row"><span className="quem"><span className="posicao">{i + (comPodio ? 4 : 1)}</span><Avatar jogador={l} className="avatar" /><span className="truncate">{l.nickname}</span></span></th>
                 <td>{l.vitorias}</td><td>{l.mvps}</td><td>{decimal(l.kills / Math.max(1, l.deaths), 2)}</td><td>{decimal(l.adr, 0)}</td><td>{decimal(l.nota, 2)}</td>
               </motion.tr>
             ))}
