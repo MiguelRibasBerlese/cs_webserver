@@ -76,6 +76,18 @@ confirmada. O que a versão 0.8.15 obriga (conferido no código-fonte dela):
 | quem não está no elenco é expulso | reservas entram como espectadores |
 | cabeçalhos aparecem no console | um token por partida |
 
+### Times equilibrados, tags e estatísticas  ·  2026-12-26
+
+- Equilíbrio (`src/dominio/lan/forca.ts` e `equilibrio.ts`): level e HLTV com o mesmo peso, corrigidos em até 3 levels pelas
+  partidas da LAN. Entre todas as divisões, vale a menor diferença de soma e de composição por tier. Aceita juntar e separar pares.
+  Cancelar e criar de novo devolve uma divisão que muda mais do que um par.
+- **Level, tier e HLTV são privados.** Ficam só no banco (`nivelLan`, `tierLan`, `hltvLan`) e só saem em rotas do organizador
+  (`/api/lan/forcas` e `/api/lan/partidas/[id]/equilibrio`). O repositório é público: não coloque a lista em código nem em teste.
+- Quem não tem avaliação conta como level 17.
+- Tags (`src/dominio/lan/tags.ts`): uma por jogador, sem repetir, só no fim da partida e só com campos que o MatchZy preenche.
+- MVP do campeonato: maior nota entre quem jogou pelo menos metade das partidas de quem mais jogou.
+- `montarVisao` (`src/aplicacao/lan/visao.ts`) monta tudo o que é público. `obterEstatisticas` alimenta a aba aberta.
+
 MVP: maior nota do time vencedor. Pesos em `src/dominio/lan/pontuacao.ts`.
 
 Conferido de novo em 2026-12-24, fora da máquina do dono: 20 testes, TypeScript, ESLint,
