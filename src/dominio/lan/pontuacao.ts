@@ -53,16 +53,20 @@ export function elegerMvp(estado: EstadoPartida): EstatisticaJogador | null {
 export interface LinhaRanking {
   steamId: string;
   nickname: string;
+  avatarUrl: string | null;
   partidas: number;
   vitorias: number;
   mvps: number;
   kills: number;
   deaths: number;
+  assists: number;
+  hs: number;
+  rounds: number;
   adr: number;
   nota: number;
 }
 
-export function montarRanking(partidas: EstadoPartida[]): LinhaRanking[] {
+export function montarRanking(partidas: EstadoPartida[], fotos: Map<string, string | null> = new Map()): LinhaRanking[] {
   const acumulado = new Map<string, { total: EstatisticaJogador; partidas: number; vitorias: number; mvps: number }>();
   for (const partida of partidas) {
     const vencedor = ladoVencedor(partida.placarA, partida.placarB);
@@ -83,11 +87,21 @@ export function montarRanking(partidas: EstadoPartida[]): LinhaRanking[] {
       nickname: total.nickname,
       kills: total.kills,
       deaths: total.deaths,
+      assists: total.assists,
+      hs: calcularHs(total),
+      rounds: total.roundsJogados,
+      avatarUrl: fotos.get(total.steamId) ?? null,
       adr: calcularAdr(total),
       nota: calcularNota(total),
       ...resto,
     }))
     .sort((a, b) => b.nota - a.nota);
+}
+
+/** Líder em nota entre quem jogou pelo menos metade das partidas de quem mais jogou. Uma partida boa isolada não basta. */
+export function elegerMvpDoCampeonato(ranking: LinhaRanking[]): LinhaRanking | null {
+  const minimo = Math.max(0, ...ranking.map((l) => l.partidas)) / 2;
+  return ranking.filter((l) => l.partidas >= minimo).sort((a, b) => b.nota - a.nota)[0] ?? null;
 }
 
 function somar(a: EstatisticaJogador, b: EstatisticaJogador): EstatisticaJogador {
@@ -101,6 +115,9 @@ function somar(a: EstatisticaJogador, b: EstatisticaJogador): EstatisticaJogador
     dano: a.dano + b.dano,
     headshots: a.headshots + b.headshots,
     roundsJogados: a.roundsJogados + b.roundsJogados,
+    danoUtilitario: a.danoUtilitario + b.danoUtilitario,
+    cegados: a.cegados + b.cegados,
+    k2: a.k2 + b.k2,
     k3: a.k3 + b.k3,
     k4: a.k4 + b.k4,
     k5: a.k5 + b.k5,

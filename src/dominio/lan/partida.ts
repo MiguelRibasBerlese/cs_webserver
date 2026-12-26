@@ -1,4 +1,4 @@
-import type { EstadoPartida, EstatisticaJogador, EventoPartida, RoundJogado } from "./tipos";
+import type { DestaqueDoRound, EstadoPartida, EstatisticaJogador, EventoPartida, RoundJogado } from "./tipos";
 
 /**
  * Regras forçadas pelo MatchZy 0.8.15, a versão instalada no servidor:
@@ -29,7 +29,7 @@ export function aplicarEvento(estado: EstadoPartida, evento: EventoPartida): Est
     placarA: evento.placarA,
     placarB: evento.placarB,
     estatisticas: mesclar(estado.estatisticas, evento.estatisticas),
-    rounds: registrarRound(estado.rounds, evento.placarA, evento.placarB),
+    rounds: registrarRound(estado, evento),
   };
 }
 
@@ -39,12 +39,29 @@ function mesclar(anteriores: EstatisticaJogador[], novas: EstatisticaJogador[]):
 }
 
 /** Um round restaurado volta o placar: tudo a partir dele é descartado e regravado. */
-function registrarRound(rounds: RoundJogado[], placarA: number, placarB: number): RoundJogado[] {
+function registrarRound(estado: EstadoPartida, evento: Extract<EventoPartida, { tipo: "ROUND" }>): RoundJogado[] {
+  const { rounds } = estado;
+  const { placarA, placarB } = evento;
   const numero = placarA + placarB;
+  // Round empatado repete o placar: o último round decidido continua como estava.
+  const mesmoPlacar = placarA === estado.placarA && placarB === estado.placarB;
+  if (mesmoPlacar && rounds.at(-1)?.numero === numero) return rounds;
   if (numero === 0) return [];
   const anteriores = rounds.filter((r) => r.numero < numero);
   const vitoriasA = anteriores.filter((r) => r.vencedor === "A").length;
   // Com um evento perdido no meio não dá para saber quem venceu: melhor omitir do que inventar.
   if (anteriores.length !== numero - 1) return anteriores;
-  return [...anteriores, { numero, vencedor: placarA > vitoriasA ? "A" : "B" }];
+  const destaque = destaqueDoRound(estado.estatisticas, evento.estatisticas);
+  return [...anteriores, { numero, vencedor: placarA > vitoriasA ? "A" : "B", ...(destaque && { destaque }) }];
+}
+
+/** O MatchZy só manda totais: o que aconteceu no round é a diferença entre dois eventos seguidos. */
+function destaqueDoRound(antes: EstatisticaJogador[], depois: EstatisticaJogador[]): DestaqueDoRound | null {
+  const doRound = depois.flatMap((d) => {
+    const a = antes.find((x) => x.steamId === d.steamId);
+    if (d.roundsJogados !== (a?.roundsJogados ?? 0) + 1) return []; // evento perdido ou round restaurado
+    return [{ steamId: d.steamId, kills: d.kills - (a?.kills ?? 0), dano: d.dano - (a?.dano ?? 0) }];
+  });
+  const melhor = doRound.filter((x) => x.kills >= 0 && x.dano > 0).sort((a, b) => b.dano - a.dano || b.kills - a.kills)[0];
+  return melhor ?? null;
 }

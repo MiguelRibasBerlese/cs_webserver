@@ -1,10 +1,11 @@
 import { randomInt } from "node:crypto";
 import { esquemaNovaPartida } from "@/aplicacao/lan/esquemas";
-import { montarRanking } from "@/dominio/lan/pontuacao";
-import { equilibrar, ErroDeEscolha, iniciarComCapitaes, sortear } from "@/dominio/lan/times";
+import { equilibrar } from "@/dominio/lan/equilibrio";
+import { ErroDeEscolha, iniciarComCapitaes, sortear } from "@/dominio/lan/times";
 import { iniciarVeto, situacaoAntesDoJogo, VETO } from "@/dominio/lan/veto";
 import { comoOrganizador } from "@/infra/lan/http";
-import { criarPartida, listarEncerradas, listarJogadores } from "@/infra/lan/repositorio";
+import { obterPerfis } from "@/aplicacao/lan/perfis";
+import { criarPartida, listarJogadores, ultimaEscolha } from "@/infra/lan/repositorio";
 
 const aleatorio = () => randomInt(2 ** 32) / 2 ** 32;
 
@@ -21,8 +22,8 @@ export const POST = (req: Request) =>
     const montar = async () => {
       if (dados.modo === "CAPITAES") return iniciarComCapitaes(jogadores, dados.capitaoA ?? "", dados.capitaoB ?? "");
       if (dados.modo === "SORTEIO") return sortear(jogadores, aleatorio);
-      const notas = new Map(montarRanking(await listarEncerradas()).map((l) => [l.steamId, l.nota]));
-      return equilibrar(jogadores, notas, aleatorio);
+      const [{ perfis }, anterior] = await Promise.all([obterPerfis(dados.presentes), ultimaEscolha()]);
+      return equilibrar(jogadores, perfis, { juntos: dados.juntos, separados: dados.separados, anterior }, aleatorio);
     };
     const escolha = await montar();
     const veto = dados.mapa === VETO ? iniciarVeto() : null;

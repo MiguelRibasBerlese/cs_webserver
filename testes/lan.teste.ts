@@ -1,10 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { traduzirEvento } from "../src/aplicacao/lan/esquemas.ts";
+import { esquemaEstatisticas, lerListaDeForcas, traduzirEvento } from "../src/aplicacao/lan/esquemas.ts";
 import { montarConfigMatchzy } from "../src/aplicacao/lan/config-matchzy.ts";
 import { aplicarEvento } from "../src/dominio/lan/partida.ts";
-import { calcularAdr, elegerMvp, montarRanking } from "../src/dominio/lan/pontuacao.ts";
-import { disponiveis, equilibrar, escolhaCompleta, escolherJogador, iniciarComCapitaes, ladoDaVez, sortear } from "../src/dominio/lan/times.ts";
+import { calcularAdr, elegerMvp, elegerMvpDoCampeonato, montarRanking } from "../src/dominio/lan/pontuacao.ts";
+import { disponiveis, escolhaCompleta, escolherJogador, iniciarComCapitaes, ladoDaVez, ordemDeEntrada, sortear, trocarJogadores } from "../src/dominio/lan/times.ts";
+import { montarVisao } from "../src/aplicacao/lan/visao.ts";
+import { casarApelidos } from "../src/dominio/lan/apelidos.ts";
+import { equilibrar, resumirEquilibrio } from "../src/dominio/lan/equilibrio.ts";
+import { calcularForca, type Tier } from "../src/dominio/lan/forca.ts";
+import { distribuirTags, levantarDestaques } from "../src/dominio/lan/tags.ts";
 import { confirmarRetorno, urlDeEntrada } from "../src/infra/lan/openid.ts";
 import { urlBase } from "../src/infra/lan/url.ts";
 import { banir, desfazerBan, iniciarVeto, ladoDoVeto, situacaoAntesDoJogo } from "../src/dominio/lan/veto.ts";
@@ -14,7 +19,7 @@ const id = (n: number) => `765611980000000${String(n).padStart(2, "0")}`;
 const lista = (n: number) => Array.from({ length: n }, (_, i) => ({ steamId: id(i), nickname: `J${i}`, avatarUrl: null }));
 const linha = (n: number, lado: "A" | "B", extra: Partial<EstatisticaJogador> = {}): EstatisticaJogador => ({
   steamId: id(n), nickname: `J${n}`, lado, kills: 0, deaths: 0, assists: 0, dano: 0, headshots: 0,
-  roundsJogados: 10, k3: 0, k4: 0, k5: 0, clutch1v1: 0, clutch1v2: 0, mvpsRound: 0, ...extra,
+  roundsJogados: 10, danoUtilitario: 0, cegados: 0, k2: 0, k3: 0, k4: 0, k5: 0, clutch1v1: 0, clutch1v2: 0, mvpsRound: 0, ...extra,
 });
 const pronta: EstadoPartida = { status: "PRONTA", placarA: 0, placarB: 0, estatisticas: [], rounds: [] };
 const round = (placarA: number, placarB: number, estatisticas: EstatisticaJogador[] = []) => ({ tipo: "ROUND" as const, placarA, placarB, estatisticas });
@@ -40,12 +45,6 @@ test("sorteio com 11 deixa um reserva e não repete ninguém", () => {
   const e = sortear(lista(11), () => 0.42);
   assert.equal(new Set([...e.timeA, ...e.timeB]).size, 10);
   assert.equal(disponiveis(e).length, 1);
-});
-
-test("equilíbrio separa os dois mais fortes", () => {
-  const notas = new Map([[id(0), 3], [id(1), 3], [id(2), 1], [id(3), 1]]);
-  const e = equilibrar(lista(4), notas, () => 0.1);
-  assert.notEqual(e.timeA.includes(id(0)), e.timeA.includes(id(1)));
 });
 
 test("vencedor do round sai da diferença de placar", () => {
@@ -206,4 +205,162 @@ test("veto recusa mapa repetido ou desconhecido e só abre com os times completo
 test("evento recebido durante o veto não muda a partida", () => {
   const emVeto: EstadoPartida = { ...pronta, status: "VETO" };
   assert.equal(aplicarEvento(emVeto, { tipo: "INICIO" }), emVeto);
+});
+
+const perfis = (niveis: number[], tiers: (Tier | null)[] = []) => new Map(niveis.map((forca, i) => [id(i), { forca, tier: tiers[i] ?? null }]));
+const mulberry = (s: number) => () => ((s = (s * 1103515245 + 12345) % 2147483648) / 2147483648);
+const DEZ = [20, 18, 18, 17, 17, 16, 15, 15, 15, 14];
+
+test("equilíbrio deixa a diferença das somas em até 2 levels", () => {
+  for (let s = 1; s <= 50; s++) {
+    const e = equilibrar(lista(10), perfis(DEZ), {}, mulberry(s));
+    assert.equal(new Set([...e.timeA, ...e.timeB]).size, 10);
+    assert.ok(resumirEquilibrio(e, perfis(DEZ)).diferenca <= 2);
+  }
+});
+
+test("equilíbrio espalha os tiers quando os levels empatam", () => {
+  const p = perfis([17, 17, 17, 17], ["S", "S", "C", "C"]);
+  for (let s = 1; s <= 20; s++) {
+    const e = equilibrar(lista(4), p, {}, mulberry(s));
+    assert.notEqual(e.timeA.includes(id(0)), e.timeA.includes(id(1)));
+  }
+});
+
+test("equilíbrio respeita juntar e separar, e avisa quando é impossível", () => {
+  for (let s = 1; s <= 20; s++) {
+    const { timeA } = equilibrar(lista(10), perfis(DEZ), { juntos: [[id(0), id(1)]], separados: [[id(2), id(3)]] }, mulberry(s));
+    assert.equal(timeA.includes(id(0)), timeA.includes(id(1)));
+    assert.notEqual(timeA.includes(id(2)), timeA.includes(id(3)));
+  }
+  const par: [string, string] = [id(0), id(1)];
+  assert.throws(() => equilibrar(lista(10), perfis(DEZ), { juntos: [par], separados: [par] }, mulberry(1)), /respeite/);
+});
+
+test("montar outro muda mais do que um par e continua equilibrado", () => {
+  let anterior = equilibrar(lista(10), perfis(DEZ), {}, mulberry(1));
+  for (let s = 2; s <= 30; s++) {
+    const nova = equilibrar(lista(10), perfis(DEZ), { anterior }, mulberry(s));
+    const comuns = nova.timeA.filter((x) => anterior.timeA.includes(x)).length;
+    assert.ok(comuns === 2 || comuns === 3);
+    assert.ok(resumirEquilibrio(nova, perfis(DEZ)).diferenca <= 2);
+    anterior = nova;
+  }
+});
+
+test("equilíbrio funciona com 2 e com 11 jogadores sem avaliação", () => {
+  assert.deepEqual(equilibrar(lista(2), new Map(), {}, () => 0.1).timeA.length, 1);
+  const e = equilibrar(lista(11), new Map(), {}, () => 0.4);
+  assert.equal(disponiveis(e).length, 1);
+});
+
+test("força mistura level e HLTV e a LAN corrige em até 3 levels", () => {
+  const nivel = (n: number) => ({ nivel: n, tier: null, hltv: null });
+  assert.equal(calcularForca(undefined, undefined, 0), 17);
+  assert.equal(calcularForca(nivel(15), undefined, 1), 15);
+  assert.ok(Math.abs(calcularForca({ nivel: 14.5, tier: null, hltv: 1.063 }, undefined, 0) - 15.5) < 1e-9);
+  assert.equal(calcularForca(nivel(15), { nota: 1.1, rounds: 40 }, 1).toFixed(2), "15.50");
+  assert.ok(calcularForca(nivel(15), { nota: 9, rounds: 10_000 }, 1) <= 18);
+  assert.ok(calcularForca(nivel(15), { nota: 0, rounds: 10_000 }, 1) >= 12);
+});
+
+test("trocar jogadores exige um de cada time", () => {
+  const e = sortear(lista(10), () => 0.5);
+  const t = trocarJogadores(e, e.timeA[2], e.timeB[0]);
+  assert.equal(t.timeA[2], e.timeB[0]);
+  assert.equal(t.timeB[0], e.timeA[2]);
+  assert.throws(() => trocarJogadores(e, e.timeA[0], e.timeA[1]));
+  assert.throws(() => trocarJogadores(e, e.timeA[0], id(99)));
+});
+
+test("ordem de entrada segue a escolha dos capitães", () => {
+  let e = iniciarComCapitaes(lista(10), id(0), id(1));
+  const feita = [id(0), id(1)];
+  while (!escolhaCompleta(e)) {
+    feita.push(disponiveis(e)[0].steamId);
+    e = escolherJogador(e, feita[feita.length - 1]);
+    assert.deepEqual(ordemDeEntrada(e).map((o) => o.steamId), feita);
+  }
+});
+
+test("lista de forças: lê vírgula, vazio e comentário, e recusa linha errada", () => {
+  const lida = lerListaDeForcas("# comentário\nFulano, fu | s | 19,5 | 1,29\n\nBeltrano | | 15 |");
+  assert.deepEqual(lida, [
+    { apelidos: ["Fulano", "fu"], tier: "S", nivel: 19.5, hltv: 1.29 },
+    { apelidos: ["Beltrano"], tier: null, nivel: 15, hltv: null },
+  ]);
+  for (const ruim of ["Fulano | Z | 10", "Fulano | A | 21", "Fulano | A | dez", "| A | 10"]) assert.throws(() => lerListaDeForcas(ruim), /Não entendi/);
+});
+
+test("apelidos casam sem acento e nunca por semelhança ou em dobro", () => {
+  const jogadores = [{ nickname: "Fulâno" }, { nickname: "J1" }, { nickname: "j.1" }];
+  const r = casarApelidos([{ apelidos: ["x", "FULANO"] }, { apelidos: ["Ful"] }, { apelidos: ["j1"] }], jogadores);
+  assert.deepEqual(r.achados.map((a) => a.jogador.nickname), ["Fulâno"]);
+  assert.deepEqual(r.naoEncontrados, ["Ful", "j1"]);
+});
+
+test("toda pessoa em quadra leva uma tag, sem repetir", () => {
+  const s = mulberry(7);
+  const n = (max: number) => Math.floor(s() * max);
+  const estatisticas = Array.from({ length: 10 }, (_, i) => linha(i, i < 5 ? "A" : "B", {
+    kills: 5 + n(20), deaths: n(10), assists: 1 + n(8), dano: 500 + n(1500), headshots: 2 + n(3), danoUtilitario: 1 + n(100), cegados: 1 + n(20), k2: 1 + n(4), mvpsRound: 1 + n(4),
+  }));
+  estatisticas[3].k5 = 1;
+  const tags = distribuirTags(estatisticas);
+  assert.equal(tags.size, 10);
+  assert.equal(new Set([...tags.values()].map((t) => t.id)).size, 10);
+  assert.deepEqual(tags.get(id(3)), { id: "ace", nome: "Ace", motivo: "1 ace" });
+  assert.equal(distribuirTags([linha(0, "A", { roundsJogados: 3, deaths: 3 })]).get(id(0))?.id, "guerreiro");
+  assert.equal(distribuirTags([linha(0, "A", { roundsJogados: 0 })]).size, 0);
+});
+
+test("destaque do round é a diferença entre eventos; empate e restauração não o estragam", () => {
+  const j = (roundsJogados: number, kills: number, dano: number) => [linha(0, "A", { roundsJogados, kills, dano })];
+  let e = aplicarEvento(pronta, round(1, 0, j(1, 2, 180)));
+  assert.deepEqual(e.rounds[0].destaque, { steamId: id(0), kills: 2, dano: 180 });
+  e = aplicarEvento(e, round(1, 0, j(2, 3, 280))); // round empatado
+  assert.equal(e.rounds[0].destaque?.kills, 2);
+  e = aplicarEvento(e, round(2, 0, j(3, 6, 580)));
+  assert.deepEqual(e.rounds[1].destaque, { steamId: id(0), kills: 3, dano: 300 });
+  e = aplicarEvento(e, round(1, 1, j(3, 3, 300))); // restaurado
+  assert.equal(e.rounds[1].destaque, undefined);
+  assert.equal(e.rounds[1].vencedor, "B");
+});
+
+test("destaques da partida: melhor round, sequência e virada", () => {
+  let e = pronta;
+  let [a, b] = [0, 0];
+  for (const v of "BBBBAAAAAA") {
+    if (v === "A") a++; else b++;
+    e = aplicarEvento(e, round(a, b, [linha(0, "A", { roundsJogados: a + b, kills: 3 * (a + b), dano: 300 * (a + b) })]));
+  }
+  const d = levantarDestaques(e, { A: "Time X", B: "Time Y", jogador: () => "J0" });
+  assert.deepEqual(d.map((x) => x.texto), [
+    "J0 fez 3 kills e 300 de dano no round 1.", "Time X venceu 6 rounds seguidos.", "Time X perdia por 0 a 4 e ganhou a partida.",
+  ]);
+  assert.deepEqual(levantarDestaques(pronta, { A: "", B: "", jogador: () => "" }), []);
+});
+
+test("MVP do campeonato exige metade das partidas de quem mais jogou", () => {
+  const p = (...e: EstatisticaJogador[]) => ({ ...pronta, status: "ENCERRADA" as const, placarA: 13, placarB: 5, estatisticas: e });
+  const regular = linha(0, "A", { kills: 10 });
+  const ranking = montarRanking([p(regular), p(regular), p(regular, linha(1, "A", { kills: 30 }))]);
+  assert.equal(ranking[0].steamId, id(1));
+  assert.equal(elegerMvpDoCampeonato(ranking)?.steamId, id(0));
+  assert.equal(elegerMvpDoCampeonato([]), null);
+});
+
+test("visão pública só mostra tags no fim e nunca leva level ou tier", () => {
+  const escolha = sortear(lista(2), () => 0.5);
+  const base = { ...pronta, id: 1, modo: "SORTEIO" as const, mapa: "de_nuke", escolha, veto: null, placarA: 13, estatisticas: escolha.timeA.map((s) => ({ ...linha(0, "A", { kills: 9 }), steamId: s })) };
+  assert.equal(montarVisao({ ...base, status: "AO_VIVO" }).A.jogadores[0].tag, null);
+  const fim = montarVisao({ ...base, status: "ENCERRADA" });
+  assert.ok(fim.A.jogadores[0].tag && fim.mvp?.tag);
+  assert.doesNotMatch(JSON.stringify(fim), /nivel|tier|hltv|forca/i);
+});
+
+test("partida gravada antes dos campos novos continua legível", () => {
+  const { danoUtilitario, cegados, k2, ...antiga } = linha(0, "A", { kills: 4 });
+  assert.deepEqual([danoUtilitario, cegados, k2], [0, 0, 0]);
+  assert.deepEqual(esquemaEstatisticas.parse([antiga]), [linha(0, "A", { kills: 4 })]);
 });

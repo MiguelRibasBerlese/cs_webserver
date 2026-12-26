@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { CABECALHO_TOKEN } from "@/aplicacao/lan/config-matchzy";
 import { esquemaAcao } from "@/aplicacao/lan/esquemas";
-import { ErroDeEscolha, escolherJogador } from "@/dominio/lan/times";
+import { ErroDeEscolha, escolherJogador, trocarJogadores } from "@/dominio/lan/times";
 import { banir, desfazerBan, situacaoAntesDoJogo } from "@/dominio/lan/veto";
 import { comoOrganizador, erro } from "@/infra/lan/http";
 import { alterarPartida, buscarPartida } from "@/infra/lan/repositorio";
@@ -27,6 +27,10 @@ export const PATCH = (req: Request, ctx: Contexto) =>
       if (acao.acao === "cancelar") {
         // Vale também para a encerrada: tira um jogo de teste do ranking. Os dados ficam no banco.
         return { ...p, status: "CANCELADA" };
+      }
+      if (acao.acao === "trocar") {
+        if (p.status !== "VETO" && p.status !== "PRONTA") throw new ErroDeEscolha("Só dá para trocar com os times prontos e antes do jogo.");
+        return { ...p, escolha: trocarJogadores(p.escolha, acao.a, acao.b) };
       }
       if (acao.acao !== "escolher") {
         // Desfazer também vale com o mapa decidido, enquanto o jogo não começou.

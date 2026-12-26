@@ -15,7 +15,7 @@ const enviar = async (evento) => {
   if (!r.ok) process.exitCode = 1;
 };
 const sorte = (n) => Math.floor(Math.random() * n);
-const zerado = () => ({ kills: 0, deaths: 0, assists: 0, damage: 0, headshot_kills: 0, rounds_played: 0, "2k": 0, "3k": 0, "4k": 0, "5k": 0, "1v1": 0, "1v2": 0, kast: 0, mvp: 0 });
+const zerado = () => ({ kills: 0, deaths: 0, assists: 0, damage: 0, headshot_kills: 0, rounds_played: 0, utility_damage: 0, enemies_flashed: 0, "2k": 0, "3k": 0, "4k": 0, "5k": 0, "1v1": 0, "1v2": 0, kast: 0, mvp: 0 });
 const montar = (time) => Object.entries(time.players).map(([steamid, name]) => ({ steamid, name, stats: zerado() }));
 const times = [montar(cfg.team1), montar(cfg.team2)];
 const placar = [0, 0];
@@ -26,7 +26,7 @@ await enviar({ event: "going_live" });
 while (Math.max(...placar) < 13 && placar[0] + placar[1] < 24) {
   const v = sorte(2);
   placar[v]++;
-  for (const j of times.flat()) j.stats.rounds_played++;
+  for (const j of times.flat()) { j.stats.rounds_played++; j.stats.utility_damage += sorte(12); j.stats.enemies_flashed += sorte(3); }
   const abater = (autores, vitimas, total) => {
     const doRound = new Map();
     for (const vitima of vitimas.slice(0, total)) {
@@ -36,7 +36,7 @@ while (Math.max(...placar) < 13 && placar[0] + placar[1] < 24) {
       if (!sorte(3)) autores[sorte(autores.length)].stats.assists++;
       doRound.set(autor, (doRound.get(autor) ?? 0) + 1);
     }
-    for (const [s, n] of doRound) if (n >= 3) s[`${n}k`]++;
+    for (const [s, n] of doRound) if (n >= 2) s[`${n}k`]++;
     return [...doRound].sort((a, b) => b[1] - a[1])[0]?.[0];
   };
   const melhor = abater(times[v], times[1 - v], times[1 - v].length);

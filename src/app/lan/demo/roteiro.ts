@@ -1,8 +1,8 @@
-import type { EstadoLan, LinhaPlacar, PartidaVisao } from "@/aplicacao/lan/estado";
-import { calcularAdr, calcularHs, calcularNota, elegerMvp, montarRanking } from "@/dominio/lan/pontuacao";
-import { disponiveis, escolherJogador, iniciarComCapitaes, ladoDaVez, nomeDoTime } from "@/dominio/lan/times";
+import { montarVisao, type EstadoLan } from "@/aplicacao/lan/visao";
+import { elegerMvpDoCampeonato, montarRanking } from "@/dominio/lan/pontuacao";
+import { disponiveis, escolherJogador, iniciarComCapitaes, ladoDaVez } from "@/dominio/lan/times";
 import type { Escolha, EstadoPartida, EstatisticaJogador, Lado, StatusPartida, Veto } from "@/dominio/lan/tipos";
-import { banir, iniciarVeto, ladoDoBan, ladoDoVeto, restantes } from "@/dominio/lan/veto";
+import { banir, iniciarVeto, ladoDoVeto, restantes } from "@/dominio/lan/veto";
 
 /** Números inventados com semente fixa: a demonstração é sempre igual. */
 const NICKS = ["Mgl", "jvr", "For", "Brn", "ggt", "Guimarreta", "BBz", "Rogerinho", "junao o entry", "znn"];
@@ -21,25 +21,8 @@ function semente(s: number) {
   };
 }
 
-function visao(id: number, status: StatusPartida, escolha: Escolha, veto: Veto, jogo: EstadoPartida): PartidaVisao {
-  const linha = (steamId: string): LinhaPlacar => {
-    const j = JOGADORES.find((x) => x.steamId === steamId)!;
-    const e = jogo.estatisticas.find((x) => x.steamId === steamId);
-    return { ...j, kills: e?.kills ?? 0, deaths: e?.deaths ?? 0, assists: e?.assists ?? 0, mvpsRound: e?.mvpsRound ?? 0, adr: e ? calcularAdr(e) : 0, hs: e ? calcularHs(e) : 0, nota: e ? calcularNota(e) : 0 };
-  };
-  const time = (lado: Lado) => {
-    const jogadores = (lado === "A" ? escolha.timeA : escolha.timeB).map(linha);
-    if (jogo.estatisticas.length) jogadores.sort((a, b) => b.nota - a.nota);
-    return { nome: nomeDoTime(escolha, lado), placar: lado === "A" ? jogo.placarA : jogo.placarB, jogadores };
-  };
-  const mvp = status === "ENCERRADA" ? elegerMvp(jogo) : null;
-  return {
-    id, status, modo: "CAPITAES", mapa: ladoDoVeto(veto) ? "" : restantes(veto)[0], vez: ladoDaVez(escolha), disponiveis: disponiveis(escolha),
-    A: time("A"), B: time("B"), rounds: jogo.rounds,
-    veto: { vez: ladoDoVeto(veto), mapas: veto.mapas.map((mapa) => { const o = veto.banidos.indexOf(mapa); return { mapa, banidoPor: o < 0 ? null : ladoDoBan(o) }; }) },
-    mvp: mvp && { ...linha(mvp.steamId), lado: mvp.lado },
-  };
-}
+const visao = (id: number, status: StatusPartida, escolha: Escolha, veto: Veto, jogo: EstadoPartida) =>
+  montarVisao({ ...jogo, id, status, modo: "CAPITAES", mapa: ladoDoVeto(veto) ? "" : restantes(veto)[0], escolha, veto });
 
 function jogarRound(jogo: EstadoPartida, vencedor: Lado, sorte: () => number): EstadoPartida {
   const estatisticas = jogo.estatisticas.map((e) => ({ ...e, roundsJogados: e.roundsJogados + 1 }));
@@ -55,7 +38,7 @@ function jogarRound(jogo: EstadoPartida, vencedor: Lado, sorte: () => number): E
       if (sorte() < 0.35) autores[Math.floor(sorte() * autores.length)].assists++;
       feitos.set(autor, (feitos.get(autor) ?? 0) + 1);
     }
-    for (const [e, n] of feitos) { if (n === 3) e.k3++; if (n === 4) e.k4++; if (n === 5) e.k5++; }
+    for (const [e, n] of feitos) { if (n === 2) e.k2++; if (n === 3) e.k3++; if (n === 4) e.k4++; if (n === 5) e.k5++; }
     return [...feitos].sort((a, b) => b[1] - a[1])[0]?.[0];
   };
   const lado = (l: Lado) => estatisticas.filter((e) => e.lado === l);
@@ -77,9 +60,9 @@ export function montarRoteiro(): Passo[] {
   let veto = iniciarVeto();
   let jogo: EstadoPartida = { status: "PRONTA", placarA: 0, placarB: 0, estatisticas: [], rounds: [] };
   const anotar = (capitulo: string, status: StatusPartida, esperaMs: number, ranking: EstadoLan["ranking"] = []) =>
-    passos.push({ capitulo, esperaMs, estado: { partida: visao(1, status, escolha, veto, jogo), ranking } });
+    passos.push({ capitulo, esperaMs, estado: { partida: visao(1, status, escolha, veto, jogo), ranking, mvpCampeonato: elegerMvpDoCampeonato(ranking) } });
 
-  passos.push({ capitulo: "Espera", esperaMs: 6000, estado: { partida: null, ranking: [] } });
+  passos.push({ capitulo: "Espera", esperaMs: 6000, estado: { partida: null, ranking: [], mvpCampeonato: null } });
   anotar("Escolha", "ESCOLHA", 2500);
   while (ladoDaVez(escolha)) {
     escolha = escolherJogador(escolha, disponiveis(escolha)[0].steamId);
@@ -94,7 +77,7 @@ export function montarRoteiro(): Passo[] {
 
   const zerada = (steamId: string, lado: Lado): EstatisticaJogador => ({
     steamId, lado, nickname: JOGADORES.find((j) => j.steamId === steamId)!.nickname, kills: 0, deaths: 0, assists: 0, dano: 0, headshots: 0,
-    roundsJogados: 0, k3: 0, k4: 0, k5: 0, clutch1v1: 0, clutch1v2: 0, mvpsRound: 0,
+    roundsJogados: 0, danoUtilitario: 0, cegados: 0, k2: 0, k3: 0, k4: 0, k5: 0, clutch1v1: 0, clutch1v2: 0, mvpsRound: 0,
   });
   jogo = { ...jogo, status: "AO_VIVO", estatisticas: [...escolha.timeA.map((id) => zerada(id, "A")), ...escolha.timeB.map((id) => zerada(id, "B"))] };
   anotar("Ao vivo", "AO_VIVO", 6000);
