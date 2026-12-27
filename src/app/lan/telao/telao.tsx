@@ -3,16 +3,16 @@ import { AnimatePresence, motion, MotionConfig } from "motion/react";
 import { useEffect, useState } from "react";
 import type { EstadoLan, PartidaVisao } from "@/aplicacao/lan/estado";
 import { Digitos, LADOS, Marca, nomeMapa, Placar, Ranking, Rounds, semTime, SUAVE } from "../componentes";
-import { FotoMapa } from "../mapas";
+import { carregarFotos, FotoMapa } from "../mapas";
 import { useTelaLarga } from "../tela";
 import { useEstado, useVersaoNova } from "../use-estado";
 import { EscolhaAoVivo, TimesProntos, VetoAoVivo } from "./escolha";
-import { detectarMomento, ganhosDeKill, situacaoDoTime, type Momento } from "./eventos";
+import { detectarMomentos, ganhosDeKill, situacaoDoTime, type Momento } from "./eventos";
 import { Final } from "./final";
 import { Tomada } from "./tomada";
 import "./telao.css";
 
-const DURACAO_MS: Record<Momento["tipo"], number> = { MAPA: 5500, INICIO: 3500, ROUND: 4500, SORTEIO: 8000, ESCOLHA: 2600 };
+const DURACAO_MS: Record<Momento["tipo"], number> = { MAPA: 8600, INICIO: 3500, ROUND: 4500, SORTEIO: 8000, ESCOLHA: 2600 };
 const GANHOS_MS = 12000;
 
 export function Telao({ inicial }: { inicial: EstadoLan }) {
@@ -26,23 +26,25 @@ export function TelaoVisual({ estado, conectado = true }: { estado: EstadoLan; c
   const p = estado.partida;
   const larga = useTelaLarga();
   const [anterior, setAnterior] = useState(p);
-  const [momento, setMomento] = useState<{ chave: string; dados: Momento } | null>(null);
+  const [fila, setFila] = useState<{ chave: string; dados: Momento }[]>([]);
+  const momento = fila.at(0);
   const [ganhos, setGanhos] = useState<Record<string, number>>({});
 
   // Compara com a leitura anterior durante a renderização, para a tomada entrar no mesmo quadro que o placar novo.
   if (p !== anterior) {
     setAnterior(p);
-    const novo = detectarMomento(anterior, p);
-    if (novo && p) setMomento({ chave: `${p.id}-${novo.tipo}-${p.A.placar}-${p.B.placar}-${p.disponiveis.length}`, dados: novo });
+    const novos = detectarMomentos(anterior, p);
+    if (novos.length && p) setFila(novos.map((dados) => ({ chave: `${p.id}-${dados.tipo}-${p.A.placar}-${p.B.placar}-${p.disponiveis.length}`, dados })));
     // Cada leitura traz um objeto novo: só a mudança de partida ou de etapa encerra a animação antes da hora.
-    if (!novo && (p?.id !== anterior?.id || p?.status !== anterior?.status)) setMomento(null);
-    if (novo?.tipo === "ROUND" && anterior && p) setGanhos(ganhosDeKill(anterior, p));
+    if (!novos.length && (p?.id !== anterior?.id || p?.status !== anterior?.status)) setFila([]);
+    if (novos[0]?.tipo === "ROUND" && anterior && p) setGanhos(ganhosDeKill(anterior, p));
     if (p?.id !== anterior?.id) setGanhos({});
   }
 
+  useEffect(carregarFotos, []);
   useEffect(() => {
     if (!momento) return;
-    const id = setTimeout(() => setMomento(null), DURACAO_MS[momento.dados.tipo]);
+    const id = setTimeout(() => setFila((f) => f.slice(1)), DURACAO_MS[momento.dados.tipo]);
     return () => clearTimeout(id);
   }, [momento]);
   useEffect(() => {
@@ -61,12 +63,12 @@ export function TelaoVisual({ estado, conectado = true }: { estado: EstadoLan; c
             {!p && <Espera estado={estado} />}
             {p?.status === "ESCOLHA" && <EscolhaAoVivo partida={p} />}
             {p?.status === "VETO" && <VetoAoVivo partida={p} />}
-            {p?.status === "PRONTA" && <TimesProntos partida={p} />}
+            {p?.status === "PRONTA" && <TimesProntos partida={p} coberta={momento !== undefined} />}
             {p?.status === "AO_VIVO" && <Jogo partida={p} ganhos={ganhos} />}
             {p?.status === "ENCERRADA" && <Final partida={p} ranking={estado.ranking} lider={estado.mvpCampeonato} />}
           </motion.div>
         </AnimatePresence>
-        <AnimatePresence>
+        <AnimatePresence custom={momento !== undefined}>
           {momento && p && <Tomada key={momento.chave} momento={momento.dados} partida={p} />}
         </AnimatePresence>
       </main>

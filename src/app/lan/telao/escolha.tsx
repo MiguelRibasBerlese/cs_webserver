@@ -42,23 +42,24 @@ export function EscolhaAoVivo({ partida: p }: { partida: PartidaVisao }) {
 }
 
 /** O `layoutId` faz a ficha voar da lista de disponíveis para o time que escolheu. */
-function Ficha({ jogador: j, capitao = false, atraso }: { jogador: JogadorLan; capitao?: boolean; atraso?: number }) {
+function Ficha({ jogador: j, capitao = false }: { jogador: JogadorLan; capitao?: boolean }) {
   return (
-    <motion.li layoutId={`ficha-${j.steamId}`} className="ficha" initial={atraso === undefined ? false : { opacity: 0, y: 60 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: atraso ?? 0, duration: 0.8, ease: SUAVE }}>
+    <motion.li layoutId={`ficha-${j.steamId}`} className="ficha" initial={false} transition={{ duration: 0.8, ease: SUAVE }}>
       <Avatar jogador={j} className="avatar" /><span className="truncate">{j.nickname}</span>
       {capitao && <span className="capitao">capitão</span>}
     </motion.li>
   );
 }
 
-function Escalacao({ partida: p, lado, vagas }: { partida: PartidaVisao; lado: Lado; vagas: number }) {
+function Escalacao({ partida: p, lado, vagas, coberta = false }: { partida: PartidaVisao; lado: Lado; vagas: number; coberta?: boolean }) {
   const { jogadores, nome } = p[lado];
   const pronta = p.status === "PRONTA";
+  const fora = lado === "A" ? "-105%" : "105%";
   return (
-    <motion.section className={`escalacao lado-${lado} ${p.vez === lado ? "na-vez" : ""}`} initial={pronta ? { x: lado === "A" ? "-100%" : "100%" } : false} animate={{ x: 0 }} transition={{ duration: 0.9, ease: SUAVE }}>
+    <motion.section className={`escalacao lado-${lado} ${p.vez === lado ? "na-vez" : ""}`} initial={pronta ? { x: fora } : false} animate={{ x: coberta ? fora : "0%" }} transition={{ duration: 0.9, ease: SUAVE }}>
       <h2 className="titulo"><small>Time</small>{semTime(nome)}</h2>
       <ol>
-        {jogadores.map((j, i) => <Ficha key={j.steamId} jogador={j} capitao={i === 0 && p.modo === "CAPITAES"} atraso={pronta ? 0.5 + i * 0.1 : undefined} />)}
+        {jogadores.map((j, i) => <Ficha key={j.steamId} jogador={j} capitao={i === 0 && p.modo === "CAPITAES"} />)}
         {Array.from({ length: Math.max(0, vagas - jogadores.length) }, (_, i) => <li key={`vaga-${i}`} aria-hidden className="ficha vaga" />)}
       </ol>
     </motion.section>
@@ -75,17 +76,18 @@ export function VetoAoVivo({ partida: p }: { partida: PartidaVisao }) {
   );
 }
 
-export function TimesProntos({ partida: p }: { partida: PartidaVisao }) {
+/** `coberta`: uma animação de tela cheia está por cima, então os times esperam ela sair para entrar. */
+export function TimesProntos({ partida: p, coberta }: { partida: PartidaVisao; coberta: boolean }) {
   return (
     <div className="prontos">
-      <Escalacao partida={p} lado="A" vagas={0} />
+      <FotoMapa mapa={p.mapa} className="foto-pronta" />
       <div className="centro">
-        <FotoMapa mapa={p.mapa} className="fundo-mapa" />
-        <motion.h1 className="titulo" initial={{ scale: 0.7, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.4, duration: 0.8, ease: SUAVE }}>{nomeMapa(p.mapa)}</motion.h1>
+        <h1 className="titulo">{nomeMapa(p.mapa)}</h1>
         <p>Entrem no servidor e digitem <strong>.ready</strong> no chat</p>
         {p.disponiveis.length > 0 && <p className="fora">De fora nesta: {p.disponiveis.map((j) => j.nickname).join(", ")}</p>}
       </div>
-      <Escalacao partida={p} lado="B" vagas={0} />
+      <Escalacao partida={p} lado="A" vagas={0} coberta={coberta} />
+      <Escalacao partida={p} lado="B" vagas={0} coberta={coberta} />
     </div>
   );
 }
