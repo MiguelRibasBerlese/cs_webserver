@@ -17,6 +17,7 @@
     "lan:simular": "node scripts/simular-matchzy.mjs"
   },
   "dependencies": {
+    "@phosphor-icons/react": "^2.1.10",
     "@prisma/client": "6.19.3",
     "canvas-confetti": "^1.9.4",
     "motion": "^15.0.3",

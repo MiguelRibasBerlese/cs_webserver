@@ -121,7 +121,11 @@ Seção 3 e do `DESIGN.md` (inclusive a tabela de tradução do protótipo, mais
 - Fotos dos mapas em `public/mapas/`: imagens da Valve, via [MurkyYT/cs2-map-icons](https://github.com/MurkyYT/cs2-map-icons).
 - `/lan/demo` mostra uma partida inventada do começo ao fim, sem banco. Serve para conferir a TV antes da LAN.
 - `public/qr-cadastro.svg` aponta para o endereço de produção. Se o endereço mudar, gere outro.
-- Dependências novas: `motion` (animações) e `canvas-confetti` (MVP).
+- Página inicial: a granada da logo cai na foto do mapa e a estilhaça; cada toque nela troca o mapa.
+  Com uma partida ao vivo, o placar aparece no lugar do convite.
+- O painel (`/lan`) tem três abas. Partida: quem joga, como dividir, mapa e depois a partida em andamento.
+  Jogadores: cadastro manual, remoção e os níveis do equilíbrio. Ranking.
+- Dependências novas: `motion` (animações), `canvas-confetti` (MVP) e `@phosphor-icons/react` (ícones).
 
 Pendente: teste contra o servidor real, porque o `-fg6` é uma modificação da
 FireGames que não temos como ler. O painel é por senha única; sessão de membro com Steam segue na Etapa 2.

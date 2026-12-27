@@ -1,18 +1,29 @@
+import { Broadcast, UserList } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
+import { Agora } from "./agora";
+import { Granada } from "./granada";
 import { Marca } from "./lan/componentes";
+import "./lan/telao/telao.css";
+import "./inicio.css";
 
 export default function Inicio() {
   return (
-    <main className="mx-auto grid min-h-[100dvh] max-w-5xl content-center items-center justify-items-center gap-10 p-6 md:grid-cols-[auto_1fr] md:justify-items-start md:gap-20">
-      <Marca versao="vertical" className="chega h-[46dvh] md:h-[78dvh]" />
-      <div className="grid w-full max-w-sm gap-8">
-        <h1 className="titulo text-center text-6xl md:text-left md:text-8xl">LAN de CS2</h1>
-        <nav className="grid gap-3">
-          <Link href="/lan/cadastro" className="botao-principal min-h-14 text-lg">Entrar na LAN</Link>
-          <Link href="/lan/estatisticas" className="botao min-h-14 text-lg">Times e estatísticas</Link>
-          <Link href="/lan/telao" className="botao min-h-14 text-lg">Telão ao vivo</Link>
-          <Link href="/lan" className="botao min-h-14 text-lg">Painel do organizador</Link>
+    <main className="inicio">
+      <Granada />
+      <header>
+        <Marca versao="horizontal" className="h-14 sm:h-20" />
+        <nav aria-label="Telas da LAN">
+          <Link href="/lan/telao"><Broadcast aria-hidden size={22} weight="bold" />Telão ao vivo</Link>
+          <Link href="/lan"><UserList aria-hidden size={22} weight="bold" />Painel do organizador</Link>
         </nav>
+      </header>
+      <div className="chamada">
+        <h1 className="titulo">LAN de CS2</h1>
+        <Agora />
+        <div className="acoes">
+          <Link href="/lan/cadastro" className="botao-principal min-h-16 px-8 text-xl">Entrar na LAN</Link>
+          <Link href="/lan/estatisticas" className="botao min-h-16 px-8 text-xl">Times e estatísticas</Link>
+        </div>
       </div>
     </main>
   );
