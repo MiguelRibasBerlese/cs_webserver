@@ -7,6 +7,8 @@ import { Estilhacos, FotoMapa } from "./lan/mapas";
 const MAPAS = ["de_mirage", "de_inferno", "de_anubis", "de_ancient", "de_dust2", "de_nuke"];
 const QUEDA_MS = 850;
 const PAUSA_MS = 1500;
+/** O mesmo ângulo do corte da foto. */
+const INCLINACAO = 11;
 
 /** O abacaxi-granada cai na foto do mapa e a quebra. Cada toque nele troca de mapa. */
 export function Granada() {
@@ -38,9 +40,9 @@ export function Granada() {
         <div className="janela">
           <FotoMapa key={mapa} mapa={mapa} />
           {anterior && !parado && <Estilhacos key={vez} mapa={anterior} />}
-          {vez > 0 && !parado && <Ondas key={`o${vez}`} x="24%" y="58%" />}
+          {vez > 0 && !parado && <Ondas key={`o${vez}`} x="50%" y="70%" />}
         </div>
-        <motion.div className="granada" initial={{ y: "-120%", rotate: -50 }} animate={{ y: 0, rotate: 0 }} transition={{ duration: QUEDA_MS / 1000, ease: [0.5, 0, 0.9, 0.6] }}>
+        <motion.div className="granada" initial={{ y: "-120%", rotate: -40 }} animate={{ y: 0, rotate: INCLINACAO }} transition={{ duration: QUEDA_MS / 1000, ease: [0.5, 0, 0.9, 0.6] }}>
           <motion.button type="button" animate={controles} whileHover={{ rotate: -4 }} transition={{ duration: 0.3, ease: SUAVE }} onClick={explodir} aria-label={`Soltar a granada e trocar o mapa do fundo. Agora: ${nomeMapa(mapa)}`}>
             {/* eslint-disable-next-line @next/next/no-img-element -- SVG estático */}
             <img src="/logo/3664-simbolo.svg" alt="" />
