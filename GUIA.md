@@ -100,6 +100,8 @@ de produção, porque os de preview podem pedir login. Na Vercel, `URL_PUBLICA` 
 
 O build de produção da Vercel aplica as migrations pendentes (`build:vercel`), só em
 `VERCEL_ENV=production`. `migrate deploy` nunca apaga nem reinicia o banco.
+A trava de migração do Prisma fica desligada nesse passo, porque o pooler do Neon a deixa presa e a
+publicação falha com P1002. Por isso, não publique duas migrações novas ao mesmo tempo.
 
 ### Visual do modo LAN  ·  2026-12-24
 
@@ -221,6 +223,25 @@ Desvios da especificação:
   comando rodou e o critério de aceite passou. Nenhum valor de variável apareceu
   em log nem em commit — os scripts `db:*` entregam o arquivo ao `dotenv-cli`,
   que não imprime o conteúdo.
+
+---
+
+## TRANSMISSÃO DA LAN
+
+`/lan/transmissao` roda no PC espectador e mostra na TV o vídeo do CS2 com placar e cartões. `/lan/transmissao/demo` simula tudo sem CS2 nem banco.
+
+- **Vídeo:** o navegador captura a janela do jogo (`getDisplayMedia`). Nada sobe para a internet.
+- **Som:** sai do CS2, no dispositivo escolhido no jogo. O `3664_transmissao.cfg` usa `snd_mute_losefocus 0`, porque o jogo se cala quando a página fica na frente.
+- **Câmera:** `spec_autodirector` não troca de jogador em servidor comum. `src/aplicacao/lan/camera.ts` escolhe quem mostrar, e o `3664-camera.bat` (porta 3665) aperta a tecla no CS2. Fica em um arquivo à parte: se o antivírus barrar, vídeo e dados continuam.
+- **Xray e rastros:** `spec_show_xray 1` no `.cfg` do espectador e `sv_grenade_trajectory_time_spectator` na configuração que o MatchZy baixa.
+- **Dados:** o CS2 envia o Game State Integration para `http://localhost:3664`, onde atende o `public/transmissao/3664-transmissao.bat`. O arquivo também grava os `.cfg` na pasta do jogo. O CS2 só manda os dados dos dez jogadores para quem está de espectador.
+- **Leitura:** `src/aplicacao/lan/gsi.ts` traduz o pacote e decide a cena. O telão continua cobrindo veto, aquecimento, intervalo e fim, e serve de reserva se o vídeo cair.
+- **Entrada:** quando a cena passa sozinha do telão para o jogo, `entrada.tsx` cobre a tela com os dois times e troca o fundo por trás. A tecla J pula a animação.
+- **Bomba:** `src/aplicacao/lan/leitor.ts` guarda a hora da explosão, porque o CS2 troca a contagem pela do desarme. "Dá tempo" compara as duas: 5 s com kit, 10 s sem.
+- **Estatísticas:** aparecem uns 8 s no fim de cada round e, a cada cinco, ficam até quase o fim da compra. A tecla P prende na tela. K, D e A vêm do CS2; ADR e HS%, do site.
+- **Munição:** desde março de 2026 o CS2 conta a reserva em pentes. O leitor aceita o pacote em pentes ou em balas, porque falta conferir com o jogo real.
+- **Conta que filma:** basta o cadastro com a Steam. O JSON do MatchZy leva como espectador todo cadastrado que não joga a partida.
+- O `.bat` precisa de CRLF e só ASCII. Os desenhos em `public/armas` são do CS2, da Valve, pelo pacote npm `@cs2-toolkit/assets`.
 
 ---
 

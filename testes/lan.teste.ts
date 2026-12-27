@@ -109,6 +109,13 @@ test("config do MatchZy leva reservas como espectadores", () => {
   assert.equal(c.cvars.matchzy_remote_log_url, "https://x.test/api/matchzy/1000/eventos");
 });
 
+test("quem tem cadastro e não joga entra como espectador, e quem joga nunca", () => {
+  const escolha = sortear(lista(10), () => 0.3);
+  const camera = { steamId: id(50), nickname: "Câmera", avatarUrl: null };
+  const c = montarConfigMatchzy({ id: 1000, mapa: "de_mirage", escolha, cadastrados: [...lista(10), camera], urlBase: "https://x.test", token: "abc" });
+  assert.deepEqual(c.spectators.players, { [camera.steamId]: "Câmera" });
+});
+
 test("endereço enviado ao servidor: URL_PUBLICA, depois produção da Vercel, depois a requisição", () => {
   const req = new Request("https://preview.exemplo.app/api/x");
   const antes = { publica: process.env.URL_PUBLICA, producao: process.env.VERCEL_PROJECT_PRODUCTION_URL };
