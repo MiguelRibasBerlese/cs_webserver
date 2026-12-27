@@ -52,6 +52,8 @@ export interface JogoAoVivo {
   vitoria: { equipe: Equipe; motivo: string } | null;
 }
 
+/** Sem partida carregada, o servidor manda estes nomes compridos. A tela mostra CT e TR. */
+const NOMES_PADRAO = new Set(["COUNTER-TERRORISTS", "TERRORISTS"]);
 const PRINCIPAIS = new Set(["Rifle", "SniperRifle", "Submachine Gun", "Shotgun", "Machine Gun"]);
 const ORDEM_DAS_GRANADAS = ["smokegrenade", "flashbang", "hegrenade", "molotov", "incgrenade", "decoy"];
 const MOTIVOS: [RegExp, string][] = [
@@ -121,7 +123,7 @@ export function lerGsi(bruto: unknown): JogoAoVivo | null {
   const jogadores = numerar(Object.entries(allplayers).flatMap(([id, j]) => (j && lerJogador(id, j)) || []));
   const equipe = (e: Equipe): EquipeEmJogo => {
     const t = e === "CT" ? map.team_ct : map.team_t;
-    return { equipe: e, nome: t.name, placar: t.score, jogadores: jogadores.filter((j) => j.equipe === e) };
+    return { equipe: e, nome: NOMES_PADRAO.has(t.name.toUpperCase()) ? "" : t.name, placar: t.score, jogadores: jogadores.filter((j) => j.equipe === e) };
   };
   const trNaEsquerda = jogadores[0]?.equipe === "TR";
   const acabou = round.phase === "over";
