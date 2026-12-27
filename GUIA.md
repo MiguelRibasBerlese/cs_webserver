@@ -222,6 +222,18 @@ Desvios da especificação:
 
 ---
 
+## TRANSMISSÃO DA LAN
+
+`/lan/transmissao` roda no PC espectador e mostra na TV o vídeo do CS2 com placar e cartões. `/lan/transmissao/demo` simula tudo sem CS2 nem banco.
+
+- **Vídeo:** o navegador captura a janela do jogo (`getDisplayMedia`). Nada sobe para a internet.
+- **Dados:** o CS2 envia o Game State Integration para `http://localhost:3664`, onde atende o `public/transmissao/3664-transmissao.bat`. O arquivo também grava os `.cfg` na pasta do jogo. O CS2 só manda os dados dos dez jogadores para quem está de espectador.
+- **Leitura:** `src/aplicacao/lan/gsi.ts` traduz o pacote e decide a cena. O telão continua cobrindo veto, aquecimento, intervalo e fim, e serve de reserva se o vídeo cair.
+- **Conta que filma:** basta o cadastro com a Steam. O JSON do MatchZy leva como espectador todo cadastrado que não joga a partida.
+- O `.bat` precisa de CRLF e só ASCII. Os desenhos em `public/armas` são do CS2, da Valve, pelo pacote npm `@cs2-toolkit/assets`.
+
+---
+
 ## DECISÕES ACUMULADAS
 
 | Data | Decisão | Justificativa |
