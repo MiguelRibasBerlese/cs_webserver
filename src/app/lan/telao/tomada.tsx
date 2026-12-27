@@ -2,7 +2,7 @@
 import { motion } from "motion/react";
 import type { ReactNode } from "react";
 import type { PartidaVisao, VetoVisao } from "@/aplicacao/lan/estado";
-import { Avatar, LADOS, nomeMapa, Ondas, semTime, SUAVE } from "../componentes";
+import { Avatar, LadoCs, LADOS, nomeMapa, Ondas, semTime, SUAVE } from "../componentes";
 import { FotoMapa, TODOS_OS_MAPAS } from "../mapas";
 import type { Momento } from "./eventos";
 
@@ -39,6 +39,16 @@ export function Tomada({ momento: m, partida: p }: { momento: Momento; partida: 
         <div className="escolhido">
           <motion.div initial={{ scale: 0.3, rotate: -25 }} animate={{ scale: 1, rotate: 0 }} transition={{ delay: 0.25, duration: 0.7, ease: SUAVE }}><Avatar jogador={m.jogador} className="avatar" /></motion.div>
           <Faixa pequeno={`Time ${semTime(p[m.lado].nome)} escolheu`} grande={m.jogador.nickname} />
+        </div>
+      )}
+      {m.tipo === "LADOS" && (
+        <div className="troca-de-lados">
+          <motion.p className="pequeno" {...sobe(0.3)}>Troca de lados</motion.p>
+          {LADOS.map((l, i) => (
+            <motion.div key={l} className={`lado-${l}`} initial={{ x: i ? "-104%" : "104%" }} animate={{ x: "0%" }} transition={{ delay: 0.7, duration: 1, ease: [0.7, 0, 0.2, 1] }}>
+              <span className="titulo truncate">{semTime(p[l].nome)}</span><LadoCs partida={p} lado={l} />
+            </motion.div>
+          ))}
         </div>
       )}
       {m.tipo === "INICIO" && <Faixa pequeno={`${semTime(p.A.nome)} contra ${semTime(p.B.nome)}`} grande="Valendo!" />}

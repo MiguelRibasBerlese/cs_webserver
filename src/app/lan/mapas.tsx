@@ -6,7 +6,7 @@ import type { Lado } from "@/dominio/lan/tipos";
 import { nomeMapa, semTime } from "./componentes";
 
 /** Ponto da foto que não pode sair do quadro quando o cartão é estreito. */
-const FOCO: Record<string, string> = { de_mirage: "46%", de_inferno: "50%", de_dust2: "44%", de_nuke: "43%", de_ancient: "50%", de_anubis: "55%", de_cache: "28%", de_overpass: "50%", de_train: "57%", de_vertigo: "52%" };
+const FOCO: Record<string, string> = { de_mirage: "46%", de_inferno: "50%", de_dust2: "44%", de_nuke: "43%", de_ancient: "50%", de_anubis: "55%", de_cache: "28%", de_overpass: "50%", de_train: "57%", de_vertigo: "52%", de_cbble: "42%" };
 
 export const TODOS_OS_MAPAS = Object.keys(FOCO);
 
@@ -72,12 +72,16 @@ export function Estilhacos({ mapa }: { mapa: string }) {
   );
 }
 
-/** Um cartão por mapa. O conteúdo extra (botão do painel) entra em `acao`; `estatico` mostra um veto antigo sem a animação. */
+const POR_FILEIRA = 7;
+
+/** Um cartão por mapa, em duas fileiras quando são muitos. O conteúdo extra (botão do painel) entra em `acao`; `estatico` mostra um veto antigo sem a animação. */
 export function MapasDoVeto({ veto, nomes, acao, estatico = false }: { veto: VetoVisao; nomes: Record<Lado, string>; estatico?: boolean; acao?: (mapa: string, banido: boolean) => React.ReactNode }) {
   const sobraram = veto.mapas.filter((m) => !m.banidoPor).length;
-  return (
-    <ul className="mapas">
-      {veto.mapas.map(({ mapa, banidoPor }) => (
+  const meio = veto.mapas.length > POR_FILEIRA ? Math.ceil(veto.mapas.length / 2) : veto.mapas.length;
+  const fileiras = [veto.mapas.slice(0, meio), veto.mapas.slice(meio)].filter((f) => f.length);
+  const fileira = (mapas: VetoVisao["mapas"]) => (
+    <ul key={mapas[0].mapa} className={`mapas ${mapas.every((m) => m.banidoPor) ? "so-banidos" : ""}`}>
+      {mapas.map(({ mapa, banidoPor }) => (
         <li key={mapa} className={banidoPor ? `banido lado-${banidoPor}` : sobraram === 1 ? "decidido" : ""}>
           <span className="quadro"><FotoMapa mapa={mapa} /></span>
           {banidoPor && !estatico && <Estilhacos mapa={mapa} />}
@@ -92,4 +96,5 @@ export function MapasDoVeto({ veto, nomes, acao, estatico = false }: { veto: Vet
       ))}
     </ul>
   );
+  return fileiras.length > 1 ? <div className="fileiras">{fileiras.map(fileira)}</div> : fileira(veto.mapas);
 }

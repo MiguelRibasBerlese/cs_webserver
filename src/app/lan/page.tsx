@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { obterEstado } from "@/aplicacao/lan/estado";
-import { MAPAS } from "@/aplicacao/lan/esquemas";
+import { MAPAS } from "@/dominio/lan/veto";
 import { listarJogadores } from "@/infra/lan/repositorio";
 import { ehOrganizador } from "@/infra/lan/seguranca";
 import { Painel } from "./painel";

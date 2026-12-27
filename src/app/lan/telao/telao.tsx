@@ -2,7 +2,7 @@
 import { AnimatePresence, motion, MotionConfig } from "motion/react";
 import { useEffect, useState } from "react";
 import type { EstadoLan, PartidaVisao } from "@/aplicacao/lan/estado";
-import { Digitos, LADOS, Marca, nomeMapa, Placar, Ranking, Rounds, semTime, SUAVE } from "../componentes";
+import { Digitos, LadoCs, LADOS, Marca, nomeMapa, Placar, Ranking, Rounds, semTime, SUAVE } from "../componentes";
 import { carregarFotos, FotoMapa } from "../mapas";
 import { useTelaLarga } from "../tela";
 import { useEstado, useVersaoNova } from "../use-estado";
@@ -12,7 +12,7 @@ import { Final } from "./final";
 import { Tomada } from "./tomada";
 import "./telao.css";
 
-const DURACAO_MS: Record<Momento["tipo"], number> = { MAPA: 8600, INICIO: 3500, ROUND: 4500, SORTEIO: 8000, ESCOLHA: 2600 };
+const DURACAO_MS: Record<Momento["tipo"], number> = { MAPA: 8600, INICIO: 3500, ROUND: 4500, SORTEIO: 8000, ESCOLHA: 2600, LADOS: 4500 };
 const GANHOS_MS = 12000;
 
 export function Telao({ inicial }: { inicial: EstadoLan }) {
@@ -120,7 +120,7 @@ export function PlacarGrande({ partida: p }: { partida: PartidaVisao }) {
         return (
           <div key={l} aria-hidden className={`meio lado-${l}`}>
             <div className="nome">
-              <small>Time</small>
+              <small>Time <LadoCs partida={p} lado={l} /></small>
               <span className={`titulo ${semTime(p[l].nome).length > 7 ? "longo" : ""}`}>{semTime(p[l].nome)}</span>
               <AnimatePresence mode="wait">
                 {situacao && <motion.em key={situacao} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.4, ease: SUAVE }}>{situacao}</motion.em>}

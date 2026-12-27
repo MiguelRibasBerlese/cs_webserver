@@ -32,6 +32,10 @@ export const PATCH = (req: Request, ctx: Contexto) =>
         if (p.status !== "VETO" && p.status !== "PRONTA") throw new ErroDeEscolha("Só dá para trocar com os times prontos e antes do jogo.");
         return { ...p, escolha: trocarJogadores(p.escolha, acao.a, acao.b) };
       }
+      if (acao.acao === "lado") {
+        if (!["ESCOLHA", "VETO", "PRONTA"].includes(p.status)) throw new ErroDeEscolha("O lado só muda antes do jogo.");
+        return { ...p, escolha: { ...p.escolha, comecaDeCt: acao.ct ?? undefined } };
+      }
       if (acao.acao !== "escolher") {
         // Desfazer também vale com o mapa decidido, enquanto o jogo não começou.
         const permitido = p.status === "VETO" || (acao.acao === "desfazer-ban" && p.status === "PRONTA");

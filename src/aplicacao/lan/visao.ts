@@ -1,6 +1,7 @@
 import { calcularAdr, calcularHs, calcularNota, elegerMvp, type LinhaRanking } from "../../dominio/lan/pontuacao.ts";
 import { distribuirTags, levantarDestaques, type Destaque, type Tag } from "../../dominio/lan/tags.ts";
 import { disponiveis, ladoDaVez, nomeDoTime, ordemDeEntrada } from "../../dominio/lan/times.ts";
+import { ctAgora } from "../../dominio/lan/lados.ts";
 import { ladoDoBan, ladoDoVeto } from "../../dominio/lan/veto.ts";
 import type { Escolha, EstadoPartida, JogadorLan, Lado, ModoEscolha, RoundJogado, StatusPartida, Veto } from "../../dominio/lan/tipos";
 
@@ -23,6 +24,8 @@ export interface PartidaVisao {
   id: number; status: StatusPartida; modo: ModoEscolha; mapa: string;
   vez: Lado | null; disponiveis: JogadorLan[]; A: TimeVisao; B: TimeVisao; rounds: RoundJogado[];
   veto: VetoVisao | null;
+  /** Time que está de CT, ou que vai começar. Nulo enquanto a faca não decide e depois do fim. */
+  ct: Lado | null;
   ordem: { steamId: string; lado: Lado }[];
   /** MVP desta partida. O do campeonato fica em `mvpCampeonato`. */
   mvp: (LinhaPlacar & { lado: Lado }) | null;
@@ -56,6 +59,7 @@ export function montarVisao(p: PartidaCompleta): PartidaVisao {
   return {
     id: p.id, status: p.status, modo: p.modo, mapa: p.mapa, rounds: p.rounds, A, B,
     vez: ladoDaVez(escolha), disponiveis: disponiveis(escolha), ordem: ordemDeEntrada(escolha),
+    ct: encerrada ? null : ctAgora(p, escolha.comecaDeCt ?? null),
     veto: veto && {
       vez: ladoDoVeto(veto),
       mapas: veto.mapas.map((mapa) => {

@@ -13,6 +13,8 @@ export interface Escolha {
   jogadores: JogadorLan[];
   timeA: string[];
   timeB: string[];
+  /** Time que começa de CT. Sem valor, a faca decide. */
+  comecaDeCt?: Lado;
 }
 
 /** Os bans são alternados: a posição em `banidos` diz quem baniu. */
@@ -45,6 +47,8 @@ export interface EstatisticaJogador {
 export interface RoundJogado {
   numero: number;
   vencedor: Lado;
+  /** Time que jogou de CT neste round. Falta nas partidas gravadas antes deste campo. */
+  ct?: Lado;
   /** Quem mais causou dano no round. Falta quando um evento se perdeu. */
   destaque?: DestaqueDoRound;
 }
@@ -65,5 +69,5 @@ export interface EstadoPartida {
 
 export type EventoPartida =
   | { tipo: "INICIO" }
-  | { tipo: "ROUND"; placarA: number; placarB: number; estatisticas: EstatisticaJogador[] }
+  | { tipo: "ROUND"; placarA: number; placarB: number; estatisticas: EstatisticaJogador[]; ladoVencedor?: "CT" | "TR" }
   | { tipo: "FIM"; placarA: number; placarB: number };

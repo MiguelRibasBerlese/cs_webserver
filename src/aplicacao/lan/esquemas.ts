@@ -1,13 +1,8 @@
 import { z } from "zod";
-import { VETO } from "../../dominio/lan/veto.ts";
+import { MAPAS, VETO } from "../../dominio/lan/veto.ts";
 import { TIERS, type Forca } from "../../dominio/lan/forca.ts";
 import { ErroDeEscolha } from "../../dominio/lan/times.ts";
 import type { EventoPartida, EstatisticaJogador, Lado } from "../../dominio/lan/tipos";
-
-export const MAPAS = [
-  "de_mirage", "de_inferno", "de_dust2", "de_nuke", "de_ancient", "de_anubis",
-  "de_cache", "de_overpass", "de_train", "de_vertigo",
-] as const;
 
 const REGEX_STEAM_ID = /^7656119\d{10}$/;
 export const esquemaSteamId = z.string().regex(REGEX_STEAM_ID, "SteamID64 inválido.");
@@ -18,6 +13,7 @@ export const esquemaEscolha = z.object({
   jogadores: z.array(z.object({ steamId: esquemaSteamId, nickname: z.string(), avatarUrl: z.string().nullable() })),
   timeA: z.array(esquemaSteamId),
   timeB: z.array(esquemaSteamId),
+  comecaDeCt: esquemaLado.optional(),
 });
 
 export const esquemaVeto = z.object({ mapas: z.array(z.string()).min(1), banidos: z.array(z.string()) });
@@ -35,7 +31,7 @@ export const esquemaEstatisticas = z.array(
 );
 export const esquemaRounds = z.array(
   z.object({
-    numero: inteiro, vencedor: esquemaLado,
+    numero: inteiro, vencedor: esquemaLado, ct: esquemaLado.optional(),
     destaque: z.object({ steamId: esquemaSteamId, kills: inteiro, dano: inteiro }).optional(),
   }),
 );
@@ -63,6 +59,8 @@ export const esquemaAcao = z.discriminatedUnion("acao", [
   z.object({ acao: z.literal("banir"), mapa: z.string().max(40) }),
   z.object({ acao: z.literal("desfazer-ban") }),
   z.object({ acao: z.literal("trocar"), a: esquemaSteamId, b: esquemaSteamId }),
+  /** Sem time, a faca decide. */
+  z.object({ acao: z.literal("lado"), ct: esquemaLado.nullable() }),
   z.object({ acao: z.literal("cancelar") }),
 ]);
 
@@ -112,7 +110,11 @@ const esquemaTimeMatchzy = z.object({
 
 const esquemaEventoMatchzy = z.discriminatedUnion("event", [
   z.object({ event: z.literal("going_live"), matchid: z.number().int() }),
-  z.object({ event: z.literal("round_end"), matchid: z.number().int(), team1: esquemaTimeMatchzy, team2: esquemaTimeMatchzy }),
+  z.object({
+    event: z.literal("round_end"), matchid: z.number().int(), team1: esquemaTimeMatchzy, team2: esquemaTimeMatchzy,
+    // Neste evento o `side` é o lado que venceu o round de verdade (3 é CT, 2 é TR). Só o `team` é que mente.
+    winner: z.object({ side: z.coerce.string() }).optional().catch(undefined),
+  }),
   z.object({ event: z.literal("map_result"), matchid: z.number().int(), team1: esquemaTimeMatchzy, team2: esquemaTimeMatchzy }),
 ]);
 const TIPOS_CONHECIDOS = new Set(["going_live", "round_end", "map_result"]);
@@ -140,8 +142,9 @@ export function traduzirEvento(corpo: unknown): { matchId: number; evento: Event
   if (e.event === "going_live") return { matchId: e.matchid, evento: { tipo: "INICIO" } };
   const placar = { placarA: e.team1.score, placarB: e.team2.score };
   if (e.event === "map_result") return { matchId: e.matchid, evento: { tipo: "FIM", ...placar } };
+  const ladoVencedor = { "3": "CT", "2": "TR" }[e.winner?.side ?? ""] as "CT" | "TR" | undefined;
   return {
     matchId: e.matchid,
-    evento: { tipo: "ROUND", ...placar, estatisticas: [...traduzirTime(e.team1, "A"), ...traduzirTime(e.team2, "B")] },
+    evento: { tipo: "ROUND", ...placar, ladoVencedor, estatisticas: [...traduzirTime(e.team1, "A"), ...traduzirTime(e.team2, "B")] },
   };
 }

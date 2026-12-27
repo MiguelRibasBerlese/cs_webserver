@@ -47,11 +47,12 @@ function jogarRound(jogo: EstadoPartida, vencedor: Lado, sorte: () => number): E
   const melhor = abater(lado(vencedor), lado(perdedor), 5);
   abater(lado(perdedor), lado(vencedor), Math.floor(sorte() * 5));
   if (melhor) melhor.mvpsRound++;
+  const comTroca: Lado = jogo.rounds.length < 12 ? "B" : "A";
   const destaque = destaqueDoRound(jogo.estatisticas, estatisticas) ?? undefined;
   return {
     status: "AO_VIVO", estatisticas,
     placarA: jogo.placarA + (vencedor === "A" ? 1 : 0), placarB: jogo.placarB + (vencedor === "B" ? 1 : 0),
-    rounds: [...jogo.rounds, { numero: jogo.rounds.length + 1, vencedor, destaque }],
+    rounds: [...jogo.rounds, { numero: jogo.rounds.length + 1, vencedor, ct: comTroca, destaque }],
   };
 }
 
@@ -73,9 +74,9 @@ export function montarRoteiro(): Passo[] {
     if (ladoDaVez(escolha)) anotar("Escolha", "ESCOLHA", 3400);
   }
   anotar("Veto", "VETO", 4200);
-  for (const mapa of ["de_nuke", "de_cache", "de_ancient", "de_dust2", "de_anubis", "de_inferno"]) {
+  for (const mapa of ["de_vertigo", "de_overpass", "de_cbble", "de_train", "de_nuke", "de_cache", "de_ancient", "de_dust2", "de_anubis", "de_inferno"]) {
     veto = banir(veto, mapa);
-    if (ladoDoVeto(veto)) anotar("Veto", "VETO", 3600);
+    if (ladoDoVeto(veto)) anotar("Veto", "VETO", 3000);
   }
   anotar("Mapa", "PRONTA", 16000);
 

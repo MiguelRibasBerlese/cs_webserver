@@ -1,12 +1,12 @@
 "use client";
-import { ArrowUUpLeft, Check, Copy, Shuffle, X } from "@phosphor-icons/react";
+import { ArrowUUpLeft, Check, Copy, Knife, Shuffle, X } from "@phosphor-icons/react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
 import type { PartidaVisao } from "@/aplicacao/lan/estado";
 import type { Lado } from "@/dominio/lan/tipos";
 import { VETO } from "@/dominio/lan/veto";
 import { chamar } from "./chamar";
-import { Avatar, nomeMapa, Rounds, semTime, SUAVE } from "./componentes";
+import { Avatar, LADOS, nomeMapa, Rounds, semTime, SUAVE } from "./componentes";
 import type { Confirmar } from "./confirmar";
 import { FotoMapa, MapasDoVeto } from "./mapas";
 import { Placares, type Executar } from "./painel";
@@ -62,6 +62,7 @@ export function PartidaAtiva({ partida: p, pares, ocupado, executar, confirmar }
           <button type="button" disabled={ocupado} onClick={() => agir({ acao: "banir", mapa })} className="banir"><span>Banir {nomeMapa(mapa)}</span></button>
         )} />
       )}
+      {antesDoJogo && <LadoInicial partida={p} ocupado={ocupado} mudar={(ct) => agir({ acao: "lado", ct })} />}
       {p.status === "PRONTA" && <Comando url={url} />}
       {antesDoJogo && p.veto?.mapas.some((m) => m.banidoPor) && <button type="button" disabled={ocupado} onClick={() => agir({ acao: "desfazer-ban" })} className="botao"><ArrowUUpLeft aria-hidden size={20} weight="bold" />Desfazer último ban</button>}
 
@@ -96,6 +97,19 @@ function Escolha({ partida: p, ocupado, escolher }: { partida: PartidaVisao; ocu
   );
 }
 
+/** O padrão é a faca. Escolher um time aqui tira a faca só desta partida. */
+function LadoInicial({ partida: p, ocupado, mudar }: { partida: PartidaVisao; ocupado: boolean; mudar: (ct: Lado | null) => void }) {
+  return (
+    <fieldset className="lado-inicial" disabled={ocupado}>
+      <legend className="titulo text-3xl">Quem começa de CT</legend>
+      <div>
+        <button type="button" aria-pressed={!p.ct} onClick={() => mudar(null)}><Knife aria-hidden size={24} weight="bold" /><span><strong>Faca decide</strong><span>O MatchZy faz o round de faca</span></span></button>
+        {LADOS.map((l) => <button key={l} type="button" className={`lado-${l}`} aria-pressed={p.ct === l} onClick={() => mudar(l)}><span className="lado-cs">CT</span><span><strong className="truncate">{semTime(p[l].nome)}</strong><span>{semTime(p[l === "A" ? "B" : "A"].nome)} começa de TR, sem faca</span></span></button>)}
+      </div>
+    </fieldset>
+  );
+}
+
 function Comando({ url }: { url: string }) {
   const [comando, setComando] = useState("");
   const [situacao, setSituacao] = useState("Gerando comando");
@@ -110,7 +124,7 @@ function Comando({ url }: { url: string }) {
     <div className="grid gap-x-10 gap-y-5 rounded-card bg-surface p-5 sm:p-7 lg:grid-cols-[1fr_1.1fr] lg:items-center">
       <div className="space-y-3">
         <h3 className="titulo text-3xl">Leve os times para o servidor</h3>
-        <p className="max-w-prose text-pretty">Cole no console do painel da FireGames. O mapa carrega e cada jogador entra no time certo. Se trocar alguém depois de colar, cole de novo.</p>
+        <p className="max-w-prose text-pretty">Cole no console do painel da FireGames. O mapa carrega e cada jogador entra no time certo. Se trocar alguém ou mudar o lado depois de colar, cole de novo.</p>
         <p className="max-w-prose text-sm text-secondary">Se o console disser que já existe uma partida carregada, rode <code className="text-primary">css_endmatch</code> e cole de novo.</p>
       </div>
       <div className="min-w-0 space-y-3">

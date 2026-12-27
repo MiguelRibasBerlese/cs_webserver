@@ -10,10 +10,21 @@ export const LADOS: Lado[] = ["A", "B"];
 export const SUAVE = [0.16, 1, 0.3, 1] as const;
 
 /** Vazio enquanto o veto não termina. */
-export const nomeMapa = (mapa: string) => mapa.replace(/^de_/, "").replace(/^./, (l) => l.toUpperCase());
+export const nomeMapa = (mapa: string) => (mapa === "de_cbble" ? "Cobblestone" : mapa).replace(/^de_/, "").replace(/^./, (l) => l.toUpperCase());
 export const decimal = (n: number, casas = 1) => n.toFixed(casas).replace(".", ",");
 /** O domínio entrega "Time Fulano"; na tela o apelido aparece sozinho e maior. */
 export const semTime = (nome: string) => nome.replace(/^Time /, "");
+
+/** Lado do time no CS. É texto, não cor: laranja e azul são de TR e CT no jogo, e aqui a cor é do time. */
+export const LadoCs = ({ partida: p, lado }: { partida: PartidaVisao; lado: Lado }) =>
+  p.ct && <abbr className="lado-cs" title={p.ct === lado ? "Contra-terroristas" : "Terroristas"}>{p.ct === lado ? "CT" : "TR"}</abbr>;
+
+/** Quem começa de cada lado, enquanto o jogo não começou. */
+export const LadosIniciais = ({ partida: p }: { partida: PartidaVisao }) => (
+  <p className="lados-iniciais">
+    {p.ct ? LADOS.map((l) => <span key={l} className={`lado-${l}`}><strong>{semTime(p[l].nome)}</strong> começa de <LadoCs partida={p} lado={l} /></span>) : "A faca decide quem começa de CT e de TR"}
+  </p>
+);
 
 /** Logo do grupo. Vai por <img> porque os ids internos do SVG se repetiriam se ele fosse embutido duas vezes. */
 export function Marca({ versao, className = "" }: { versao: "horizontal" | "vertical" | "simbolo"; className?: string }) {

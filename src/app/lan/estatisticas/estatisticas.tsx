@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import type { EstadoLan, EstatisticasLan, PartidaVisao } from "@/aplicacao/lan/estado";
 import type { LinhaRanking } from "@/dominio/lan/pontuacao";
 import { CartaBrilhante, CartasDaPartida, Destaques, OrdemDaEscolha } from "../cartas";
-import { Avatar, decimal, LADOS, Marca, nomeMapa, Placar, Ranking, Rounds, SUAVE } from "../componentes";
+import { Avatar, decimal, LADOS, LadosIniciais, Marca, nomeMapa, Placar, Ranking, Rounds, SUAVE } from "../componentes";
 import { FotoMapa, MapasDoVeto } from "../mapas";
 import { PlacarGrande } from "../telao/telao";
 import { useEstado, useVersaoNova } from "../use-estado";
@@ -90,7 +90,7 @@ function Agora({ partida: p }: { partida: PartidaVisao | null }) {
           <ul className="flex flex-wrap gap-2">{p.disponiveis.map((j) => <motion.li layout key={j.steamId} className="flex items-center gap-2 rounded-componente bg-surface-high py-1.5 pr-3 pl-1.5 font-semibold"><Avatar jogador={j} className="size-9" />{j.nickname}</motion.li>)}</ul>
         </section>
       )}
-      {(p.status === "VETO" || p.status === "PRONTA") && p.veto && <MapasDoVeto veto={p.veto} nomes={{ A: p.A.nome, B: p.B.nome }} />}
+      {(p.status === "VETO" || p.status === "PRONTA") && <div className="space-y-5"><LadosIniciais partida={p} />{p.veto && <MapasDoVeto veto={p.veto} nomes={{ A: p.A.nome, B: p.B.nome }} />}</div>}
     </div>
   );
 }

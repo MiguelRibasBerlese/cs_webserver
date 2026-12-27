@@ -5,8 +5,8 @@ import { detectarMomentos, situacaoDoTime } from "../src/app/lan/telao/eventos.t
 import type { Lado, ModoEscolha, StatusPartida } from "../src/dominio/lan/tipos.ts";
 
 const jogador = (steamId: string, kills: number) => ({ steamId, nickname: steamId, avatarUrl: null, kills, deaths: 0, assists: 0, adr: 0, hs: 0, mvpsRound: 0, nota: 0, tag: null });
-const partida = (a: number, b: number, extra: { status?: StatusPartida; id?: number; modo?: ModoEscolha; killsA?: number; killsB?: number; rounds?: string } = {}): PartidaVisao => ({
-  id: extra.id ?? 1, status: extra.status ?? "AO_VIVO", modo: extra.modo ?? "SORTEIO", mapa: "de_mirage", vez: null, disponiveis: [], veto: null, mvp: null, ordem: [], destaques: [],
+const partida = (a: number, b: number, extra: { status?: StatusPartida; id?: number; modo?: ModoEscolha; killsA?: number; killsB?: number; rounds?: string; ct?: Lado } = {}): PartidaVisao => ({
+  id: extra.id ?? 1, status: extra.status ?? "AO_VIVO", modo: extra.modo ?? "SORTEIO", mapa: "de_mirage", vez: null, disponiveis: [], veto: null, ct: extra.ct ?? null, mvp: null, ordem: [], destaques: [],
   A: { nome: "Time A", placar: a, jogadores: [jogador("a", extra.killsA ?? 0)] },
   B: { nome: "Time B", placar: b, jogadores: [jogador("b", extra.killsB ?? 0)] },
   rounds: [...(extra.rounds ?? "")].map((v, i) => ({ numero: i + 1, vencedor: v as Lado })),
@@ -72,4 +72,10 @@ test("mapa escolhido direto também é revelado, depois dos times", () => {
   assert.deepEqual(tipos(antes, { ...antes, status: "PRONTA" }), ["MAPA"]);
   assert.deepEqual(tipos(agora, { ...agora }), []);
   assert.deepEqual(tipos(partida(0, 0, { status: "PRONTA" }), partida(0, 0, { id: 2, status: "PRONTA" })), ["SORTEIO"]);
+});
+
+test("a troca de lados é anunciada depois do round, e o lado da faca não", () => {
+  const tipos = (antes: PartidaVisao, agora: PartidaVisao) => detectarMomentos(antes, agora).map((m) => m.tipo);
+  assert.deepEqual(tipos(partida(6, 5, { ct: "A" }), partida(7, 5, { ct: "B" })), ["ROUND", "LADOS"]);
+  assert.deepEqual(tipos(partida(0, 0), partida(1, 0, { ct: "B" })), ["ROUND"]);
 });

@@ -4,10 +4,13 @@ import type { Escolha, Lado, Veto } from "./tipos";
 /** Valor de `mapa` que pede o veto em vez de um mapa direto. */
 export const VETO = "veto";
 
-/** Mapas da rotação oficial em dezembro de 2026. Precisa ser ímpar para os dois times banirem o mesmo número. */
-export const MAPAS_DO_VETO = ["de_mirage", "de_inferno", "de_dust2", "de_nuke", "de_ancient", "de_anubis", "de_cache"] as const;
+/** Os mapas de bomba do modo Competitivo em dezembro de 2026, com a rotação oficial primeiro. Precisa ser ímpar para os dois times banirem o mesmo número. */
+export const MAPAS = [
+  "de_mirage", "de_inferno", "de_dust2", "de_nuke", "de_ancient", "de_anubis", "de_cache",
+  "de_overpass", "de_train", "de_vertigo", "de_cbble",
+] as const;
 
-export const iniciarVeto = (): Veto => ({ mapas: [...MAPAS_DO_VETO], banidos: [] });
+export const iniciarVeto = (): Veto => ({ mapas: [...MAPAS], banidos: [] });
 
 export const restantes = (veto: Veto): string[] => veto.mapas.filter((m) => !veto.banidos.includes(m));
 

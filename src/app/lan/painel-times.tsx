@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import type { PartidaVisao } from "@/aplicacao/lan/estado";
 import type { JogadorLan, Lado } from "@/dominio/lan/tipos";
 import { chamar } from "./chamar";
-import { Avatar, decimal, LADOS } from "./componentes";
+import { Avatar, decimal, LadoCs, LADOS } from "./componentes";
 
 export type Par = [string, string];
 export interface Pares { juntos: Par[]; separados: Par[] }
@@ -86,7 +86,7 @@ export function TimesComTroca({ partida: p, ocupado, trocar }: { partida: Partid
     <div className="space-y-3">
       <p role="status" className="text-secondary">{marcado ? "Agora toque em quem entra no lugar, no outro time." : "Para trocar dois jogadores, toque em um de cada time."}</p>
       <div className="grid gap-4 sm:grid-cols-2">{LADOS.map((l) => (
-        <div key={l} className={`lado-${l} rounded-card bg-surface p-5`}><h3 className="titulo mb-3 text-2xl text-(--cor)">{p[l].nome}</h3>
+        <div key={l} className={`lado-${l} rounded-card bg-surface p-5`}><h3 className="titulo mb-3 text-2xl text-(--cor)">{p[l].nome} <LadoCs partida={p} lado={l} /></h3>
           <ul className="space-y-1">{p[l].jogadores.map((j) => (
             <li key={j.steamId}><button type="button" disabled={ocupado} aria-pressed={marcado?.id === j.steamId} onClick={() => tocar(l, j.steamId)} className="flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-componente px-2 text-left font-medium hover:bg-surface-high disabled:opacity-60 aria-pressed:bg-(--cor) aria-pressed:text-(--color-base)"><Avatar jogador={j} className="size-9" /><span className="truncate">{j.nickname}</span></button></li>
           ))}</ul>
