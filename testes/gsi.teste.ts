@@ -86,3 +86,8 @@ test("munição: reserva em pentes, venha o pacote em pentes ou em balas, e cart
   assert.deepEqual([naMao("ak47", 30, 3), naMao("ak47", 30, 90), naMao("awp", 5, 2), naMao("awp", 5, 10), naMao("m4a1", 30, 0)], [[3, null], [3, null], [2, null], [2, null], [0, null]]);
   assert.deepEqual([naMao("nova", 8, 32), naMao("knife", 0, 0)], [[null, 32], [null, null]]);
 });
+
+test("nome padrão do servidor some, e nome de time fica", () => {
+  const j = ler(pacote({ map: { name: "de_mirage", phase: "live", team_ct: { name: "COUNTER-TERRORISTS" }, team_t: { name: "Time Beto" } } }));
+  assert.deepEqual([j.esquerda.nome, j.direita.nome], ["Time Beto", ""]);
+});

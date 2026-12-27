@@ -27,5 +27,5 @@ export function Foto({ quem }: { quem: { nickname: string; avatarUrl: string | n
 
 export function nomeDaEquipe(e: EquipeEmJogo, p: PartidaVisao | null) {
   const lado = p && timeDaEquipe(e, p);
-  return lado ? semTime(p[lado].nome) : e.nome || (e.equipe === "CT" ? "CT" : "TR");
+  return lado ? semTime(p[lado].nome) : semTime(e.nome) || (e.equipe === "CT" ? "CT" : "TR");
 }

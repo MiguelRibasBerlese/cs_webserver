@@ -227,6 +227,7 @@ Desvios da especificação:
 `/lan/transmissao` roda no PC espectador e mostra na TV o vídeo do CS2 com placar e cartões. `/lan/transmissao/demo` simula tudo sem CS2 nem banco.
 
 - **Vídeo:** o navegador captura a janela do jogo (`getDisplayMedia`). Nada sobe para a internet.
+- **Som:** sai do CS2, no dispositivo escolhido no jogo. O `3664_transmissao.cfg` usa `snd_mute_losefocus 0`, porque o jogo se cala quando a página fica na frente.
 - **Dados:** o CS2 envia o Game State Integration para `http://localhost:3664`, onde atende o `public/transmissao/3664-transmissao.bat`. O arquivo também grava os `.cfg` na pasta do jogo. O CS2 só manda os dados dos dez jogadores para quem está de espectador.
 - **Leitura:** `src/aplicacao/lan/gsi.ts` traduz o pacote e decide a cena. O telão continua cobrindo veto, aquecimento, intervalo e fim, e serve de reserva se o vídeo cair.
 - **Entrada:** quando a cena passa sozinha do telão para o jogo, `entrada.tsx` cobre a tela com os dois times e troca o fundo por trás. A tecla J pula a animação.
