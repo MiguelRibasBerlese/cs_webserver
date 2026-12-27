@@ -35,18 +35,19 @@ $cfgDados = @"
     "allplayers_state" "1"
     "allplayers_match_stats" "1"
     "allplayers_weapons" "1"
+    "allplayers_position" "1"
   }
 }
 "@
 $cfgCamera = @"
 // Camera da transmissao. No console do CS2: exec 3664_transmissao
 // Para voltar ao normal: exec 3664_normal
-spec_autodirector 1
+spec_show_xray 1
 cl_draw_only_deathnotices 1
 cl_drawhud_force_radar 1
 engine_no_focus_sleep 0
 snd_mute_losefocus 0
-echo "3664: camera automatica ligada"
+echo "3664: visual da transmissao ligado"
 "@
 $cfgNormal = @"
 // Desfaz o 3664_transmissao.cfg

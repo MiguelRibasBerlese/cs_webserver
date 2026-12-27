@@ -5,6 +5,9 @@ import type { Lado, StatusPartida } from "../../dominio/lan/tipos";
 const numero = z.coerce.number().catch(0);
 const texto = z.string().catch("");
 
+/** O CS2 escreve vetores como "-1450.25, 320.00, 64.03". */
+const vetor = z.string().transform((t) => t.split(",").map(Number)).pipe(z.tuple([z.number(), z.number(), z.number()])).nullable().catch(null);
+
 const esquemaArma = z.object({ name: texto, type: texto, state: texto, ammo_clip: numero, ammo_clip_max: numero, ammo_reserve: numero });
 const SEM_ESTADO = { health: 0, armor: 0, helmet: false, defusekit: false, money: 0, round_kills: 0, equip_value: 0 };
 const SEM_NUMEROS = { kills: 0, assists: 0, deaths: 0 };
@@ -16,6 +19,7 @@ const esquemaJogador = z.object({
   }).catch(SEM_ESTADO),
   match_stats: z.object({ kills: numero, assists: numero, deaths: numero }).catch(SEM_NUMEROS),
   weapons: z.record(z.string(), esquemaArma).catch({}),
+  position: vetor, forward: vetor,
 });
 const esquemaTime = z.object({ score: numero, name: texto }).catch({ score: 0, name: "" });
 const esquemaGsi = z.object({
@@ -36,6 +40,7 @@ export interface JogadorEmJogo {
   tecla: number | null; ordem: number;
   vida: number; colete: number; capacete: boolean; kit: boolean; bomba: boolean; dinheiro: number; equipamento: number;
   kills: number; assists: number; mortes: number; killsNoRound: number;
+  posicao: [number, number, number] | null; direcao: [number, number, number] | null;
   arma: string | null; naMao: ArmaEmJogo | null; granadas: string[];
 }
 export interface EquipeEmJogo { equipe: Equipe; nome: string; placar: number; jogadores: JogadorEmJogo[] }
@@ -95,6 +100,7 @@ function lerJogador(steamId: string, j: z.infer<typeof esquemaJogador>): Jogador
     vida: Math.max(0, j.state.health), colete: j.state.armor, capacete: j.state.helmet, kit: vivo && j.state.defusekit,
     bomba: vivo && armas.some((a) => a.type === "C4"), dinheiro: j.state.money, equipamento: j.state.equip_value,
     kills: j.match_stats.kills, assists: j.match_stats.assists, mortes: j.match_stats.deaths, killsNoRound: j.state.round_kills,
+    posicao: j.position, direcao: j.forward,
     arma: vivo && arma ? iconeDaArma(arma.name) : null,
     naMao: vivo && naMao ? lerMunicao(naMao) : null,
     granadas: vivo ? granadas : [],

@@ -24,6 +24,8 @@ export function montarConfigMatchzy(dados: { id: number; mapa: string; escolha: 
     // Fora do elenco o MatchZy expulsa. Reservas e a conta que filma, que só precisa do cadastro, entram como espectadores.
     spectators: { players: Object.fromEntries(deFora.map((j) => [j.steamId, j.nickname])) },
     cvars: {
+      // Segundos que o rastro das granadas fica na tela de quem assiste.
+      sv_grenade_trajectory_time_spectator: "4",
       matchzy_remote_log_url: `${dados.urlBase}/api/matchzy/${dados.id}/eventos`,
       matchzy_remote_log_header_key: CABECALHO_TOKEN,
       matchzy_remote_log_header_value: dados.token,
