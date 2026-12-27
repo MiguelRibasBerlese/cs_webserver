@@ -45,12 +45,14 @@ spec_autodirector 1
 cl_draw_only_deathnotices 1
 cl_drawhud_force_radar 1
 engine_no_focus_sleep 0
+snd_mute_losefocus 0
 echo "3664: camera automatica ligada"
 "@
 $cfgNormal = @"
 // Desfaz o 3664_transmissao.cfg
 cl_draw_only_deathnotices 0
 cl_drawhud_force_radar 0
+snd_mute_losefocus 1
 echo "3664: HUD do jogo de volta"
 "@
 

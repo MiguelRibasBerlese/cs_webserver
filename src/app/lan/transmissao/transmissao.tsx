@@ -88,6 +88,7 @@ function Preparo({ ponte, erro, capturar }: { ponte: SituacaoDaPonte; erro: stri
         </Passo>
         <Passo numero={3} titulo="Mostrar na TV">
           <p>Com a TV como segunda tela, arraste esta janela para ela. Clique no botão, escolha a janela do Counter-Strike 2 e aperte F para tela cheia.</p>
+          <p>O som sai do próprio CS2. Para ouvir na TV, escolha a TV como dispositivo de áudio nas configurações do jogo.</p>
           <button type="button" onClick={capturar} className="botao-principal"><MonitorPlay size={24} weight="bold" aria-hidden />Escolher a janela do jogo</button>
           {erro && <p role="alert" className="font-semibold text-defeat">{erro}</p>}
           {!pronta && <p>Sem o passo 1, a TV mostra o vídeo só com o placar do site.</p>}
