@@ -10,6 +10,12 @@ export interface Pares { juntos: Par[]; separados: Par[] }
 
 const TIPOS = [["juntos", "Jogam juntos", "com"], ["separados", "Não jogam juntos", "sem"]] as const;
 
+/** Uma dupla só vale quando os dois vão jogar. */
+export const paresEntre = ({ juntos, separados }: Pares, ids: string[]): Pares => {
+  const valem = (l: Par[]) => l.filter((p) => p.every((id) => ids.includes(id)));
+  return { juntos: valem(juntos), separados: valem(separados) };
+};
+
 /** Duplas que o equilíbrio precisa respeitar. */
 export function EditorDePares({ jogadores, pares, mudar }: { jogadores: JogadorLan[]; pares: Pares; mudar: (p: Pares) => void }) {
   const [tipo, setTipo] = useState<keyof Pares>("separados");
