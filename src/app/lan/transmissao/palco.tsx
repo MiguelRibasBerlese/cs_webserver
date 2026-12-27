@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { EstadoLan } from "@/aplicacao/lan/estado";
 import { escolherCena, type LeituraDoJogo, type ModoDaTela } from "@/aplicacao/lan/gsi";
 import { TelaoVisual } from "../telao/telao";
+import { COBRE_MS, Entrada, ENTRADA_MS } from "./entrada";
 import { Hud, PlacarDoSite } from "./hud";
 import "../telao/telao.css";
 import "./transmissao.css";
@@ -17,6 +18,23 @@ export function Palco({ estado, conectado = true, jogo, filme, extra }: { estado
   const [comHud, setComHud] = useState(true);
   const p = estado.partida;
   const cena = escolherCena({ modo, temVideo: filme !== null, jogo, status: p?.status ?? null });
+  // A cena na tela troca um pouco depois da decidida, com a animação de entrada cobrindo tudo.
+  const [naTela, setNaTela] = useState<typeof cena>("TELAO");
+  const [entrando, setEntrando] = useState(false);
+  if (cena === "TELAO" && (naTela !== "TELAO" || entrando)) {
+    setNaTela("TELAO");
+    setEntrando(false);
+  }
+  if (cena === "JOGO" && naTela === "TELAO" && !entrando) {
+    if (modo === "AUTO" && p) setEntrando(true);
+    else setNaTela("JOGO"); // quem apertou J quer o jogo na hora
+  }
+  useEffect(() => {
+    if (!entrando) return;
+    const troca = setTimeout(() => setNaTela("JOGO"), COBRE_MS);
+    const fim = setTimeout(() => setEntrando(false), ENTRADA_MS);
+    return () => { clearTimeout(troca); clearTimeout(fim); };
+  }, [entrando]);
 
   useEffect(() => {
     const tecla = (e: KeyboardEvent) => {
@@ -35,13 +53,14 @@ export function Palco({ estado, conectado = true, jogo, filme, extra }: { estado
   const botao = "min-h-11 cursor-pointer rounded-componente px-3 font-semibold whitespace-nowrap hover:bg-white/15 aria-pressed:bg-laranja aria-pressed:text-(--color-base)";
   return (
     <>
-      {cena === "TELAO" ? <TelaoVisual estado={estado} conectado={conectado} /> : (
-        <main className="telao palco">
+      {naTela === "TELAO" ? <TelaoVisual estado={estado} conectado={conectado} /> : (
+        <main className={`telao palco ${entrando ? "entrando" : ""}`}>
           <h1 className="sr-only">Transmissão da partida</h1>
           {filme}
           {comHud && (jogo ? <Hud jogo={jogo} partida={p} /> : p && <PlacarDoSite partida={p} />)}
         </main>
       )}
+      {entrando && p && <Entrada partida={p} />}
       <nav aria-label="Controles da transmissão" className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-1.5 overflow-x-auto bg-black/85 p-1.5 text-sm opacity-100 transition-opacity lg:opacity-0 lg:focus-within:opacity-100 lg:hover:opacity-100">
         {MODOS.map(([m, nome, k]) => <button key={m} type="button" aria-pressed={modo === m} onClick={(e) => { setModo(m); e.currentTarget.blur(); }} className={botao}>{nome} ({k.toUpperCase()})</button>)}
         <button type="button" aria-pressed={comHud} onClick={(e) => { setComHud((c) => !c); e.currentTarget.blur(); }} className={botao}>Placar e cartões (H)</button>

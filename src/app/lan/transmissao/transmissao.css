@@ -3,14 +3,15 @@
 .equipe-TR { --equipe: #8a5410; --equipe-viva: #c67a12; }
 
 /* No celular o telão troca de régua e vira lista; o HUD não, porque precisa caber em cima do vídeo. */
-.telao.palco { --u: min(calc(100vw / 1920), calc(100dvh / 1080)); }
+.telao.palco, .telao.entrada { --u: min(calc(100vw / 1920), calc(100dvh / 1080)); }
 .palco { position: relative; background: #000; }
-.palco .filme { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
-.palco .filme.foto-mapa { object-fit: cover; animation: passeio 40s ease-in-out infinite alternate; }
+.palco .filme { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.palco .filme.foto-mapa { animation: passeio 40s ease-in-out infinite alternate; }
 @keyframes passeio { from { transform: scale(1.05); } to { transform: scale(1.25) translate(-3%, 2%); } }
 .palco .selo { position: absolute; left: 50%; top: 46%; translate: -50% -50%; padding: calc(10 * var(--u)) calc(24 * var(--u)); background: rgb(0 0 0 / 0.7); font-size: calc(26 * var(--u)); font-weight: 600; }
 
-.hud { position: absolute; inset: 0; margin: auto; width: calc(1920 * var(--u)); height: calc(1080 * var(--u)); font-variant-numeric: tabular-nums; color: #fff; }
+/* A interface ocupa 78% do tamanho de TV, presa às bordas, para o vídeo aparecer inteiro atrás. */
+.telao .hud { --u: min(calc(78vw / 1920), calc(78dvh / 1080)); position: absolute; inset: 0; font-variant-numeric: tabular-nums; color: #fff; }
 
 .hud .topo { position: absolute; top: calc(20 * var(--u)); left: 50%; translate: -50% 0; display: grid; grid-template-columns: calc(400 * var(--u)) calc(190 * var(--u)) calc(400 * var(--u)); height: calc(88 * var(--u)); }
 .hud .metade { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: calc(16 * var(--u)); padding-inline: calc(22 * var(--u)); background: var(--equipe-viva, var(--cor)); }
@@ -26,7 +27,7 @@
 .hud .relogio.bomba { background: #b3261e; }
 .hud .relogio.bomba small { color: #fff; }
 
-.hud .fim-do-round { position: absolute; top: calc(124 * var(--u)); left: calc(465 * var(--u)); width: calc(990 * var(--u)); display: flex; align-items: baseline; justify-content: center; gap: calc(24 * var(--u)); padding-block: calc(16 * var(--u)); background: var(--equipe-viva); }
+.hud .fim-do-round { position: absolute; top: calc(124 * var(--u)); left: 50%; translate: -50% 0; width: calc(990 * var(--u)); display: flex; align-items: baseline; justify-content: center; gap: calc(24 * var(--u)); padding-block: calc(16 * var(--u)); background: var(--equipe-viva); }
 .hud .fim-do-round strong { font-size: calc(54 * var(--u)); }
 .hud .fim-do-round span { font-size: calc(30 * var(--u)); font-weight: 600; }
 
@@ -77,3 +78,24 @@
 .hud .municao { display: grid; width: calc(180 * var(--u)); justify-items: center; gap: calc(4 * var(--u)); font-size: calc(26 * var(--u)); font-weight: 600; }
 .hud .municao img { height: calc(42 * var(--u)); max-width: 100%; object-fit: contain; }
 .hud .municao strong { font-size: calc(32 * var(--u)); font-weight: 800; }
+
+/* Entrada: os dois times se chocam em diagonal e abrem para o vídeo. */
+.telao.entrada { position: fixed; inset: 0; z-index: 30; pointer-events: none; }
+.entrada .banda { --corte: calc(220 * var(--u)); position: absolute; inset-block: 0; display: grid; width: calc(50% + var(--corte) / 2 + 2px); align-items: center; background: var(--cor); color: var(--color-base); }
+.entrada .lado-A { left: 0; padding: 0 var(--corte) calc(300 * var(--u)) calc(90 * var(--u)); clip-path: polygon(0 0, 100% 0, calc(100% - var(--corte)) 100%, 0 100%); }
+.entrada .lado-B { right: 0; padding: calc(300 * var(--u)) calc(90 * var(--u)) 0 var(--corte); clip-path: polygon(var(--corte) 0, 100% 0, 100% 100%, 0 100%); text-align: right; }
+.entrada .banda p { min-width: 0; }
+.entrada .banda small { font-size: calc(56 * var(--u)); }
+.entrada .banda .titulo { display: block; overflow: hidden; padding-bottom: 0.1em; font-size: calc(200 * var(--u)); font-weight: 900; text-overflow: ellipsis; white-space: nowrap; }
+.entrada .banda .titulo.longo { font-size: calc(130 * var(--u)); }
+.entrada .grito { position: absolute; inset: 0; display: grid; width: max-content; height: max-content; margin: auto; padding: calc(24 * var(--u)) calc(64 * var(--u)); background: var(--color-base); color: #fff; font-size: calc(130 * var(--u)); font-weight: 900; }
+
+/* O placar e os cartões chegam junto com a abertura. */
+.entrando .topo { animation: desce 700ms 1700ms cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+.entrando .coluna.esquerda { animation: da-esquerda 700ms 1800ms cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+.entrando .coluna.direita { animation: da-direita 700ms 1800ms cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+.entrando .em-foco { animation: sobe-foco 700ms 1900ms cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+@keyframes desce { from { transform: translateY(-160%); } }
+@keyframes da-esquerda { from { transform: translateX(-110%); } }
+@keyframes da-direita { from { transform: translateX(110%); } }
+@keyframes sobe-foco { from { transform: translateY(140%); } }

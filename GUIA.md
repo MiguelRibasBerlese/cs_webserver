@@ -229,6 +229,7 @@ Desvios da especificação:
 - **Vídeo:** o navegador captura a janela do jogo (`getDisplayMedia`). Nada sobe para a internet.
 - **Dados:** o CS2 envia o Game State Integration para `http://localhost:3664`, onde atende o `public/transmissao/3664-transmissao.bat`. O arquivo também grava os `.cfg` na pasta do jogo. O CS2 só manda os dados dos dez jogadores para quem está de espectador.
 - **Leitura:** `src/aplicacao/lan/gsi.ts` traduz o pacote e decide a cena. O telão continua cobrindo veto, aquecimento, intervalo e fim, e serve de reserva se o vídeo cair.
+- **Entrada:** quando a cena passa sozinha do telão para o jogo, `entrada.tsx` cobre a tela com os dois times e troca o fundo por trás. A tecla J pula a animação.
 - **Conta que filma:** basta o cadastro com a Steam. O JSON do MatchZy leva como espectador todo cadastrado que não joga a partida.
 - O `.bat` precisa de CRLF e só ASCII. Os desenhos em `public/armas` são do CS2, da Valve, pelo pacote npm `@cs2-toolkit/assets`.
 

@@ -16,7 +16,7 @@ export function simularGsi(partida: PartidaVisao, segundos: number) {
   const ciclo = Math.floor(segundos / CICLO);
   const t = segundos % CICLO;
   const quedas = QUEDAS[ciclo % 2];
-  const venceuCt = ciclo % 2 === 0 ? false : true;
+  const venceuCt = ciclo % 2 === 1;
   const noRound = t - CONGELADO;
   const fase = t < CONGELADO ? "freezetime" : noRound < AO_VIVO ? "live" : "over";
   const plantada = noRound >= PLANTOU && fase === "live";
@@ -41,7 +41,7 @@ export function simularGsi(partida: PartidaVisao, segundos: number) {
     return [j.steamId, {
       name: j.nickname, observer_slot: i, team: time,
       state: { health: morto ? 0 : ferido, armor: morto ? 0 : 100, helmet: i % 5 !== 2, defusekit: time === "CT" && i % 2 === 0, money: 950 + ((i * 850 + ciclo * 300) % 6000), round_kills: abates, equip_value: 4100 + i * 150 },
-      match_stats: { kills: 4 + ((i * 7) % 12) + abates, assists: i % 5, deaths: 5 + ((i * 3) % 8) + (morto ? 1 : 0) },
+      match_stats: { kills: ciclo * ((i * 7) % 3) + abates, assists: Math.min(ciclo, i % 5), deaths: Math.floor(ciclo * 0.8) + (morto ? 1 : 0) },
       weapons: morto ? {} : Object.fromEntries(armas.map((a, n) => [`weapon_${n}`, a])),
     }];
   }));
@@ -49,8 +49,8 @@ export function simularGsi(partida: PartidaVisao, segundos: number) {
   const relogio = fase === "freezetime" ? CONGELADO - t : fase === "over" ? CICLO - t : plantada ? 40 - (noRound - PLANTOU) : 115 - noRound;
   return {
     map: {
-      name: partida.mapa, phase: "live", round: ciclo, team_ct: { score: 6 + rounds(true), name: "" }, team_t: { score: 5 + rounds(false), name: "" },
-      round_wins: { [String(11 + ciclo + 1)]: venceuCt ? "ct_win_elimination" : "t_win_bomb" },
+      name: partida.mapa, phase: "live", round: ciclo, team_ct: { score: rounds(true), name: "" }, team_t: { score: rounds(false), name: "" },
+      round_wins: { [String(ciclo + 1)]: venceuCt ? "ct_win_elimination" : "t_win_bomb" },
     },
     round: { phase: fase, ...(fase === "over" && { win_team: venceuCt ? "CT" : "T" }), ...(plantada && { bomb: "planted" }) },
     player: { steamid: observado }, allplayers,
