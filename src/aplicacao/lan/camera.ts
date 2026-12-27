@@ -9,30 +9,54 @@ const NA_COMPRA_MS = 4000;
 const APOS_A_MORTE_MS = 1200;
 /** Um lance muito melhor pode cortar o tempo mínimo. */
 const CORTE_MS = 1200;
-const VANTAGEM_DO_CORTE = 45;
+const VANTAGEM_DO_CORTE = 30;
 const VANTAGEM = 15;
 const LEMBRANCA_MS = 3500;
 /** Quem filma apertou uma tecla: a câmera espera. */
 const PAUSA_MANUAL_MS = 10000;
 const NOVA_TENTATIVA_MS = 1500;
-/** Unidades do mapa. Além disso, dificilmente há troca de tiros. */
+/** Unidades do mapa. Além disso, dificilmente há troca de tiros, a não ser de sniper. */
 const ALCANCE = 2200;
+const ALCANCE_DE_SNIPER = 3500;
+const SNIPERS = new Set(["awp", "ssg08", "scar20", "g3sg1"]);
+/** Olha um segundo à frente, para chegar antes do encontro. */
+const PREVISAO_S = 1;
+/** Mais rápido que isso não é corrida: é o começo do round ou um pacote perdido. */
+const VELOCIDADE_MAXIMA = 400;
+const TIRO_MS = 1500;
 const ANDAR = 220;
 
 type Vetor = [number, number, number];
 const menos = (a: Vetor, b: Vetor): Vetor => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const tamanho = (v: Vetor) => Math.hypot(...v);
 
+interface Memoria { vida: number; kills: number; acaoEm: number; tiroEm: number; arma: string | null; balas: number; posicao: Vetor | null; velocidade: Vetor; em: number }
+
+/** Compara com a leitura anterior: quem fez kill, levou dano, atirou e para onde corre. */
+function lembrar(j: JogadorEmJogo, antes: Memoria | undefined, agora: number): Memoria {
+  const arma = j.naMao?.icone ?? null;
+  const balas = j.naMao?.balas ?? 0;
+  const agiu = antes !== undefined && (j.kills > antes.kills || (j.vida < antes.vida && j.vida > 0));
+  const atirou = antes !== undefined && arma !== null && arma === antes.arma && balas < antes.balas;
+  const memoria = { vida: j.vida, kills: j.kills, acaoEm: agiu ? agora : antes?.acaoEm ?? -Infinity, tiroEm: atirou ? agora : antes?.tiroEm ?? -Infinity, arma, balas };
+  const s = antes ? (agora - antes.em) / 1000 : 0;
+  // O CS2 repete a posição quando a página lê mais rápido do que ele escreve.
+  if (antes && s < 0.15) return { ...memoria, posicao: antes.posicao, velocidade: antes.velocidade, em: antes.em };
+  const v = antes?.posicao && j.posicao ? menos(j.posicao, antes.posicao).map((x) => x / s) as Vetor : null;
+  return { ...memoria, posicao: j.posicao, velocidade: v && tamanho(v) <= VELOCIDADE_MAXIMA ? v : [0, 0, 0], em: agora };
+}
+
 /** Chance de confronto, de 0 a 60: inimigo perto, no mesmo andar e na mira. */
 function confronto(j: JogadorEmJogo, inimigos: JogadorEmJogo[]): number {
   if (!j.posicao) return 0;
+  const alcance = SNIPERS.has(j.naMao?.icone ?? "") ? ALCANCE_DE_SNIPER : ALCANCE;
   return Math.max(0, ...inimigos.map((i) => {
     if (!i.posicao) return 0;
     const ate = menos(i.posicao, j.posicao!);
     const distancia = tamanho(ate);
-    if (distancia > ALCANCE || distancia === 0) return 0;
+    if (distancia > alcance || distancia === 0) return 0;
     const mira = j.direcao ? Math.max(0, (ate[0] * j.direcao[0] + ate[1] * j.direcao[1] + ate[2] * j.direcao[2]) / distancia) : 0;
-    return (1 - distancia / ALCANCE) * (20 + 40 * mira ** 4) * (Math.abs(ate[2]) > ANDAR ? 0.4 : 1);
+    return (1 - distancia / alcance) * (20 + 40 * mira ** 4) * (Math.abs(ate[2]) > ANDAR ? 0.4 : 1);
   }));
 }
 
@@ -44,16 +68,12 @@ export function criarCamera() {
   let alvo: { steamId: string; desde: number; apertadaEm: number; chegou: boolean } | null = null;
   let morreuEm: number | null = null;
   let pausadaAte = 0;
-  const visto = new Map<string, { vida: number; kills: number; acaoEm: number }>();
+  const visto = new Map<string, Memoria>();
 
   return (jogo: JogoNaTela | null | undefined, agora: number): number | null => {
     if (!jogo || jogo.fase !== "live") { alvo = null; visto.clear(); return null; }
     const todos = [...jogo.esquerda.jogadores, ...jogo.direita.jogadores];
-    for (const j of todos) {
-      const antes = visto.get(j.steamId);
-      const agiu = antes !== undefined && (j.kills > antes.kills || (j.vida < antes.vida && j.vida > 0));
-      visto.set(j.steamId, { vida: j.vida, kills: j.kills, acaoEm: agiu ? agora : antes?.acaoEm ?? -Infinity });
-    }
+    for (const j of todos) visto.set(j.steamId, lembrar(j, visto.get(j.steamId), agora));
     const vivos = todos.filter((j) => j.vida > 0 && j.tecla !== null);
     if (jogo.momento === "FIM" || !vivos.length) return null;
 
@@ -68,11 +88,22 @@ export function criarCamera() {
     if (agora < pausadaAte && vivos.some((j) => j.steamId === alvo?.steamId)) return null;
 
     const desarmando = jogo.bomba?.desarme?.quem?.steamId;
+    const logoAdiante = (j: JogadorEmJogo): JogadorEmJogo => {
+      const { velocidade } = visto.get(j.steamId)!;
+      return { ...j, posicao: j.posicao && (j.posicao.map((x, i) => x + velocidade[i] * PREVISAO_S) as Vetor) };
+    };
     const nota = (j: JogadorEmJogo) => {
       if (j.steamId === desarmando) return 200;
       const inimigos = vivos.filter((i) => i.equipe !== j.equipe);
-      const acao = Math.max(0, 1 - (agora - visto.get(j.steamId)!.acaoEm) / LEMBRANCA_MS);
-      return confronto(j, inimigos) + 40 * acao + 6 * j.killsNoRound + (j.bomba ? 8 : 0);
+      const { acaoEm, tiroEm } = visto.get(j.steamId)!;
+      const acao = Math.max(0, 1 - (agora - acaoEm) / LEMBRANCA_MS);
+      const tiro = Math.max(0, 1 - (agora - tiroEm) / TIRO_MS);
+      const sozinho = inimigos.length > 0 && vivos.length - inimigos.length === 1;
+      return Math.max(confronto(j, inimigos), confronto(logoAdiante(j), inimigos.map(logoAdiante)))
+        + 40 * acao + 35 * tiro + 6 * j.killsNoRound + (j.bomba ? 8 : 0) + (sozinho ? 15 : 0)
+        + (j.steamId === jogo.plantando?.steamId ? 50 : 0)
+        // No meio do tiroteio, trocar para o outro lado do mesmo duelo só atrapalha quem assiste.
+        + (j.steamId === alvo?.steamId ? 20 * tiro : 0);
     };
     const mostrar = (j: JogadorEmJogo) => {
       morreuEm = null;

@@ -9,10 +9,11 @@ import { Palco } from "./palco";
 import { useCamera, type SituacaoDaCamera } from "./use-camera";
 import { useJogo, type SituacaoDaPonte } from "./use-jogo";
 
-type OpcoesDeCaptura = DisplayMediaStreamOptions & { selfBrowserSurface?: "exclude"; surfaceSwitching?: "exclude"; monitorTypeSurfaces?: "include" };
+type OpcoesDeCaptura = DisplayMediaStreamOptions & { selfBrowserSurface?: "exclude"; surfaceSwitching?: "exclude"; monitorTypeSurfaces?: "include"; video: MediaTrackConstraints & { cursor: "never" } };
 // O som fica com o próprio CS2: capturar também daria eco na TV.
 const CAPTURA: OpcoesDeCaptura = {
-  video: { frameRate: { ideal: 60 }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+  // Até 4K: o navegador entrega o tamanho da janela, sem aumentar. Sem o ponteiro do mouse na TV.
+  video: { frameRate: { ideal: 60 }, width: { ideal: 3840 }, height: { ideal: 2160 }, cursor: "never" },
   audio: false, selfBrowserSurface: "exclude", surfaceSwitching: "exclude", monitorTypeSurfaces: "include",
 };
 
@@ -35,6 +36,7 @@ export function Transmissao({ inicial }: { inicial: EstadoLan }) {
   const [erro, setErro] = useState<string | null>(null);
   const { jogo, ponte } = useJogo(true);
   const [comCamera, setComCamera] = useState(true);
+  const [qualidade, setQualidade] = useState("");
   const camera = useCamera(jogo, aberta && comCamera);
 
   const capturar = async () => {
@@ -56,8 +58,9 @@ export function Transmissao({ inicial }: { inicial: EstadoLan }) {
   if (aberta) {
     return (
       <Palco
-        estado={estado} conectado={conectado} jogo={jogo} filme={stream && <Filme stream={stream} />}
+        estado={estado} conectado={conectado} jogo={jogo} filme={stream && <Filme stream={stream} medir={setQualidade} />}
         extra={<>
+          {stream && qualidade && <span className="px-3 whitespace-nowrap tabular-nums">Vídeo: {qualidade}</span>}
           <button type="button" aria-pressed={comCamera} onClick={(e) => { setComCamera((c) => !c); e.currentTarget.blur(); }} className={`${BOTAO} aria-pressed:bg-laranja aria-pressed:text-(--color-base)`}>{CAMERA[comCamera ? camera : "ESPERANDO"]}</button>
           <button type="button" onClick={capturar} className={BOTAO}>{stream ? "Trocar a janela" : "Escolher a janela do jogo"}</button>
         </>}
@@ -67,8 +70,24 @@ export function Transmissao({ inicial }: { inicial: EstadoLan }) {
   return <Preparo ponte={ponte} erro={erro} capturar={capturar} />;
 }
 
-function Filme({ stream }: { stream: MediaStream }) {
+/** Tamanho e quadros por segundo que chegam à TV, para quem ajusta o CS2 ver o efeito. */
+function useQualidade(video: React.RefObject<HTMLVideoElement | null>, medir: (texto: string) => void) {
+  useEffect(() => {
+    let antes: { quadros: number; em: number } | null = null;
+    const id = setInterval(() => {
+      const v = video.current;
+      if (!v?.videoWidth) return;
+      const agora = { quadros: v.getVideoPlaybackQuality().totalVideoFrames, em: performance.now() };
+      if (antes) medir(`${v.videoWidth}×${v.videoHeight}, ${Math.max(0, Math.round((agora.quadros - antes.quadros) * 1000 / (agora.em - antes.em)))} fps`);
+      antes = agora;
+    }, 2000);
+    return () => clearInterval(id);
+  }, [video, medir]);
+}
+
+function Filme({ stream, medir }: { stream: MediaStream; medir: (texto: string) => void }) {
   const ref = useRef<HTMLVideoElement>(null);
+  useQualidade(ref, medir);
   useEffect(() => {
     if (ref.current) ref.current.srcObject = stream;
   }, [stream]);
@@ -101,6 +120,7 @@ function Preparo({ ponte, erro, capturar }: { ponte: SituacaoDaPonte; erro: stri
         </Passo>
         <Passo numero={3} titulo="Mostrar na TV">
           <p>Com a TV como segunda tela, arraste esta janela para ela. Clique no botão, escolha a janela do Counter-Strike 2, aperte F para tela cheia e clique no CS2, para ele ficar na frente no outro monitor.</p>
+          <p>A imagem na TV tem a qualidade do CS2 deste computador. Use a resolução da TV e confira o número em Vídeo, no rodapé: perto de 60 fps está bom.</p>
           <p>O som sai do próprio CS2. Para ouvir na TV, escolha a TV como dispositivo de áudio nas configurações do jogo.</p>
           <button type="button" onClick={capturar} className="botao-principal"><MonitorPlay size={24} weight="bold" aria-hidden />Escolher a janela do jogo</button>
           {erro && <p role="alert" className="font-semibold text-defeat">{erro}</p>}

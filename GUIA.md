@@ -230,9 +230,9 @@ Desvios da especificação:
 
 `/lan/transmissao` roda no PC espectador e mostra na TV o vídeo do CS2 com placar e cartões. `/lan/transmissao/demo` simula tudo sem CS2 nem banco.
 
-- **Vídeo:** o navegador captura a janela do jogo (`getDisplayMedia`). Nada sobe para a internet.
+- **Vídeo:** o navegador captura a janela do jogo (`getDisplayMedia`), no tamanho dela, até 4K. A barra de controles mostra a resolução e os fps que chegam. Nada sobe para a internet.
 - **Som:** sai do CS2, no dispositivo escolhido no jogo. O `3664_transmissao.cfg` usa `snd_mute_losefocus 0`, porque o jogo se cala quando a página fica na frente.
-- **Câmera:** `spec_autodirector` não troca de jogador em servidor comum. `src/aplicacao/lan/camera.ts` escolhe quem mostrar, e o `3664-camera.bat` (porta 3665) aperta a tecla no CS2. Fica em um arquivo à parte: se o antivírus barrar, vídeo e dados continuam.
+- **Câmera:** `spec_autodirector` não troca de jogador em servidor comum. `src/aplicacao/lan/camera.ts` escolhe quem mostrar, e o `3664-camera.bat` (porta 3665) aperta a tecla no CS2. A nota soma inimigo perto e na mira (agora e um segundo à frente), tiro, dano, kill, plant, desarme e quem ficou sozinho no time. Fica em um arquivo à parte: se o antivírus barrar, vídeo e dados continuam.
 - **Xray e rastros:** `spec_show_xray 1` no `.cfg` do espectador e `sv_grenade_trajectory_time_spectator` na configuração que o MatchZy baixa.
 - **Dados:** o CS2 envia o Game State Integration para `http://localhost:3664`, onde atende o `public/transmissao/3664-transmissao.bat`. O arquivo também grava os `.cfg` na pasta do jogo. O CS2 só manda os dados dos dez jogadores para quem está de espectador.
 - **Leitura:** `src/aplicacao/lan/gsi.ts` traduz o pacote e decide a cena. O telão continua cobrindo veto, aquecimento, intervalo e fim, e serve de reserva se o vídeo cair.

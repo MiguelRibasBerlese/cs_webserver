@@ -3,14 +3,14 @@ import { test } from "node:test";
 import { criarCamera } from "../src/aplicacao/lan/camera.ts";
 import { criarLeitor } from "../src/aplicacao/lan/leitor.ts";
 
-interface P { x?: number; olha?: number; vida?: number; kills?: number }
+interface P { x?: number; olha?: number; vida?: number; kills?: number; balas?: number }
 /** Teclas 1 e 2 são CT; 6 e 7 são TR. Todos na mesma linha do mapa, `x` é o lugar nela. */
 const cena = (foco: string, j: Record<string, P> = {}, extra: object = {}) => ({
   map: { name: "de_mirage", phase: "live", team_ct: { score: 1 }, team_t: { score: 1 } },
   round: { phase: "live" }, player: { steamid: foco }, phase_countdowns: { phase: "live", phase_ends_in: "90" },
   allplayers: Object.fromEntries((["c1", "c2", "t6", "t7"]).map((id, i) => {
     const p = { x: i * 5000, olha: 1, vida: 100, kills: 0, ...j[id] };
-    return [id, { team: id[0] === "c" ? "CT" : "T", observer_slot: Number(id[1]), state: { health: p.vida, defusekit: true }, match_stats: { kills: p.kills }, position: `${p.x}, 0, 0`, forward: `${p.olha}, 0, 0` }];
+    return [id, { team: id[0] === "c" ? "CT" : "T", observer_slot: Number(id[1]), state: { health: p.vida, defusekit: true }, match_stats: { kills: p.kills }, weapons: { a: { name: "weapon_ak47", type: "Rifle", state: "active", ammo_clip: p.balas ?? 30, ammo_clip_max: 30 } }, position: `${p.x}, 0, 0`, forward: `${p.olha}, 0, 0` }];
   })), ...extra,
 });
 const montar = () => { const [ler, camera] = [criarLeitor(), criarCamera()]; return (c: object, ms: number) => camera(ler(c, ms), ms); };
@@ -52,4 +52,23 @@ test("repete a tecla que o CS2 não recebeu, e fica quieta fora da partida", () 
   assert.deepEqual([ver(cena("t7"), 0), ver(cena("t7"), 500), ver(cena("t7"), 1600)], [1, null, 1]);
   assert.equal(ver({ ...cena("t7"), map: { name: "de_mirage", phase: "warmup" } }, 2000), null);
   assert.equal(criarCamera()(undefined, 0), null);
+});
+
+test("quem atira chama a câmera antes da kill", () => {
+  const ver = montar();
+  ver(cena("c1"), 0); ver(cena("c1"), 200);
+  assert.equal(ver(cena("c1", { t7: { balas: 27 } }), 3600), 7);
+});
+
+test("quem planta chama a câmera", () => {
+  const ver = montar();
+  ver(cena("c1"), 0); ver(cena("c1"), 200);
+  assert.equal(ver(cena("c1", {}, { bomb: { state: "planting", player: "t6" } }), 1300), 6);
+});
+
+test("não pula para o outro lado de um duelo que já está na tela", () => {
+  const ver = montar();
+  const duelo = (balas: number) => ({ c1: { x: 0, olha: 1, balas }, t6: { x: 600, olha: -1, balas } });
+  ver(cena("c1", duelo(30)), 0);
+  for (let i = 1; i <= 25; i++) assert.equal(ver(cena("c1", duelo(30 - i)), i * 200), null);
 });
