@@ -5,7 +5,7 @@ import type { Lado, StatusPartida } from "../../dominio/lan/tipos";
 const numero = z.coerce.number().catch(0);
 const texto = z.string().catch("");
 
-const esquemaArma = z.object({ name: texto, type: texto, state: texto, ammo_clip: numero, ammo_reserve: numero });
+const esquemaArma = z.object({ name: texto, type: texto, state: texto, ammo_clip: numero, ammo_clip_max: numero, ammo_reserve: numero });
 const SEM_ESTADO = { health: 0, armor: 0, helmet: false, defusekit: false, money: 0, round_kills: 0, equip_value: 0 };
 const SEM_NUMEROS = { kills: 0, assists: 0, deaths: 0 };
 const esquemaJogador = z.object({
@@ -23,11 +23,13 @@ const esquemaGsi = z.object({
   round: z.object({ phase: texto, win_team: texto, bomb: texto }).catch({ phase: "", win_team: "", bomb: "" }),
   player: z.object({ steamid: texto }).catch({ steamid: "" }),
   allplayers: z.record(z.string(), esquemaJogador.nullable().catch(null)).catch({}),
+  bomb: z.object({ state: texto, player: texto }).catch({ state: "", player: "" }),
   phase_countdowns: z.object({ phase: texto, phase_ends_in: numero }).catch({ phase: "", phase_ends_in: 0 }),
 });
 
 export type Equipe = "CT" | "TR";
-export interface ArmaEmJogo { icone: string; pente: number; reserva: number }
+/** Recarregar joga fora o que sobrou no pente, então a reserva é em pentes. Só as escopetas de carga manual contam cartuchos. */
+export interface ArmaEmJogo { icone: string; balas: number; capacidade: number; pentes: number | null; cartuchos: number | null }
 export interface JogadorEmJogo {
   steamId: string; nome: string; equipe: Equipe;
   /** Tecla que leva a câmera até o jogador: 1 a 9 e depois 0. */
@@ -44,6 +46,9 @@ export interface JogoAoVivo {
   observado: JogadorEmJogo | null;
   relogio: { fase: string; segundos: number };
   bombaPlantada: boolean;
+  /** `steamId` vazio quando o CS2 não diz quem é. */
+  desarmando: { steamId: string } | null;
+  momento: "COMPRA" | "JOGANDO" | "FIM";
   vitoria: { equipe: Equipe; motivo: string } | null;
 }
 
@@ -58,6 +63,20 @@ const iconeDaArma = (nome: string) => {
   const limpo = nome.replace(/^weapon_/, "");
   return /^(knife|bayonet)/.test(limpo) ? "knife" : limpo;
 };
+
+const CARGA_MANUAL = new Set(["nova", "xm1014", "sawedoff"]);
+
+/** O pacote pode trazer a reserva em pentes ou em balas. Nenhuma arma leva tantos pentes quanto balas cabem em um. */
+function lerMunicao(a: z.infer<typeof esquemaArma>): ArmaEmJogo {
+  const icone = iconeDaArma(a.name);
+  const manual = CARGA_MANUAL.has(icone);
+  const [capacidade, reserva] = [a.ammo_clip_max, a.ammo_reserve];
+  return {
+    icone, balas: a.ammo_clip, capacidade,
+    pentes: manual || capacidade === 0 ? null : reserva >= capacidade ? Math.ceil(reserva / capacidade) : reserva,
+    cartuchos: manual ? reserva : null,
+  };
+}
 
 function lerJogador(steamId: string, j: z.infer<typeof esquemaJogador>): JogadorEmJogo | null {
   if (j.team !== "CT" && j.team !== "T") return null;
@@ -75,7 +94,7 @@ function lerJogador(steamId: string, j: z.infer<typeof esquemaJogador>): Jogador
     bomba: vivo && armas.some((a) => a.type === "C4"), dinheiro: j.state.money, equipamento: j.state.equip_value,
     kills: j.match_stats.kills, assists: j.match_stats.assists, mortes: j.match_stats.deaths, killsNoRound: j.state.round_kills,
     arma: vivo && arma ? iconeDaArma(arma.name) : null,
-    naMao: vivo && naMao ? { icone: iconeDaArma(naMao.name), pente: naMao.ammo_clip, reserva: naMao.ammo_reserve } : null,
+    naMao: vivo && naMao ? lerMunicao(naMao) : null,
     granadas: vivo ? granadas : [],
   };
 }
@@ -98,7 +117,7 @@ function numerar(jogadores: JogadorEmJogo[]): JogadorEmJogo[] {
 export function lerGsi(bruto: unknown): JogoAoVivo | null {
   const lido = esquemaGsi.safeParse(bruto);
   if (!lido.success || !lido.data.map) return null;
-  const { map, round, player, allplayers, phase_countdowns: contagem } = lido.data;
+  const { map, round, player, allplayers, bomb, phase_countdowns: contagem } = lido.data;
   const jogadores = numerar(Object.entries(allplayers).flatMap(([id, j]) => (j && lerJogador(id, j)) || []));
   const equipe = (e: Equipe): EquipeEmJogo => {
     const t = e === "CT" ? map.team_ct : map.team_t;
@@ -106,6 +125,7 @@ export function lerGsi(bruto: unknown): JogoAoVivo | null {
   };
   const trNaEsquerda = jogadores[0]?.equipe === "TR";
   const acabou = round.phase === "over";
+  const plantada = round.bomb === "planted" && !acabou;
   const venceu: Equipe | null = round.win_team === "CT" ? "CT" : round.win_team === "T" ? "TR" : null;
   const jogados = map.team_ct.score + map.team_t.score;
   const motivo = Object.entries(map.round_wins).sort((a, b) => Number(b[0]) - Number(a[0]))[0]?.[1] ?? "";
@@ -115,7 +135,9 @@ export function lerGsi(bruto: unknown): JogoAoVivo | null {
     esquerda: equipe(trNaEsquerda ? "TR" : "CT"), direita: equipe(trNaEsquerda ? "CT" : "TR"),
     observado: jogadores.find((j) => j.steamId === player.steamid && j.vida > 0) ?? null,
     relogio: { fase: contagem.phase, segundos: Math.max(0, contagem.phase_ends_in) },
-    bombaPlantada: round.bomb === "planted" && !acabou,
+    bombaPlantada: plantada,
+    desarmando: plantada && (bomb.state === "defusing" || contagem.phase === "defuse") ? { steamId: bomb.player } : null,
+    momento: acabou ? "FIM" : round.phase === "freezetime" ? "COMPRA" : "JOGANDO",
     vitoria: acabou && venceu ? { equipe: venceu, motivo: (motivoConfere && MOTIVOS.find(([r]) => r.test(motivo))?.[1]) || "" } : null,
   };
 }
@@ -129,7 +151,7 @@ export function timeDaEquipe(equipe: EquipeEmJogo, times: Record<Lado, { jogador
 
 export type ModoDaTela = "AUTO" | "JOGO" | "TELAO";
 /** `undefined`: sem dados do CS2. `null`: o CS2 respondeu, mas está no menu. */
-export type LeituraDoJogo = JogoAoVivo | null | undefined;
+export type LeituraDoJogo<J = JogoAoVivo> = J | null | undefined;
 
 /** O telão cobre veto, aquecimento, intervalo e fim. O vídeo entra só com a partida rolando. */
 export function escolherCena(dados: { modo: ModoDaTela; temVideo: boolean; jogo: LeituraDoJogo; status: StatusPartida | null }): "JOGO" | "TELAO" {

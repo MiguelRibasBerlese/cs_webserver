@@ -9,7 +9,7 @@ const jogador = (slot: number, team: string, extra: object = {}) => ({
   weapons: {
     weapon_0: { name: "weapon_knife_karambit", type: "Knife", state: "holstered" },
     weapon_1: { name: "weapon_glock", type: "Pistol", ammo_clip: 20, ammo_reserve: 120, state: "holstered" },
-    weapon_2: { name: "weapon_ak47", type: "Rifle", ammo_clip: 27, ammo_reserve: 90, state: "active" },
+    weapon_2: { name: "weapon_ak47", type: "Rifle", ammo_clip: 27, ammo_clip_max: 30, ammo_reserve: 3, state: "active" },
     weapon_3: { name: "weapon_flashbang", type: "Grenade", ammo_reserve: 2, state: "holstered" },
     weapon_4: { name: "weapon_smokegrenade", type: "Grenade", ammo_reserve: 1, state: "holstered" },
   }, ...extra,
@@ -28,7 +28,7 @@ test("lê o pacote do CS2 e põe na esquerda quem está nas teclas 1 a 5", () =>
   assert.deepEqual([...j.esquerda.jogadores, ...j.direita.jogadores].map((x) => x.tecla), [1, 2, 6, 0]);
   assert.deepEqual([j.round, j.bombaPlantada, j.relogio.segundos, j.observado?.steamId], [12, true, 31.4, "a0"]);
   const [x] = j.esquerda.jogadores;
-  assert.deepEqual([x.arma, x.naMao, x.granadas], ["ak47", { icone: "ak47", pente: 27, reserva: 90 }, ["smokegrenade", "flashbang", "flashbang"]]);
+  assert.deepEqual([x.arma, x.naMao, x.granadas], ["ak47", { icone: "ak47", balas: 27, capacidade: 30, pentes: 3, cartuchos: null }, ["smokegrenade", "flashbang", "flashbang"]]);
 });
 
 test("tecla certa também quando o pacote usa o 0 como a décima tecla", () => {
@@ -75,4 +75,14 @@ test("cena: vídeo com a partida rolando e telão no resto", () => {
   assert.equal(escolherCena({ ...base, status: "ENCERRADA" }), "JOGO"); // CSTV com atraso: o vídeo termina antes do resultado
   assert.equal(escolherCena({ ...base, modo: "JOGO", jogo: null }), "JOGO");
   assert.equal(escolherCena({ ...base, modo: "TELAO" }), "TELAO");
+});
+
+test("munição: reserva em pentes, venha o pacote em pentes ou em balas, e cartuchos só na carga manual", () => {
+  const naMao = (name: string, ammo_clip_max: number, ammo_reserve: number) => {
+    const arma = { name: `weapon_${name}`, type: "Rifle", state: "active", ammo_clip: 1, ammo_clip_max, ammo_reserve };
+    const x = ler(pacote({ allplayers: { a0: jogador(0, "T", { weapons: { weapon_0: arma } }) } })).observado?.naMao;
+    return [x?.pentes, x?.cartuchos];
+  };
+  assert.deepEqual([naMao("ak47", 30, 3), naMao("ak47", 30, 90), naMao("awp", 5, 2), naMao("awp", 5, 10), naMao("m4a1", 30, 0)], [[3, null], [3, null], [2, null], [2, null], [0, null]]);
+  assert.deepEqual([naMao("nova", 8, 32), naMao("knife", 0, 0)], [[null, 32], [null, null]]);
 });

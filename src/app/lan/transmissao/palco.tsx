@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { EstadoLan } from "@/aplicacao/lan/estado";
 import { escolherCena, type LeituraDoJogo, type ModoDaTela } from "@/aplicacao/lan/gsi";
+import type { JogoNaTela } from "@/aplicacao/lan/leitor";
 import { TelaoVisual } from "../telao/telao";
 import { COBRE_MS, Entrada, ENTRADA_MS } from "./entrada";
 import { Hud, PlacarDoSite } from "./hud";
@@ -13,9 +14,10 @@ const MODOS: [ModoDaTela, string, string][] = [["AUTO", "Automático", "a"], ["J
 const telaCheia = () => void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
 
 /** Vídeo com HUD ou telão. Quem chama entrega o vídeo pronto, venha do jogo ou da simulação. */
-export function Palco({ estado, conectado = true, jogo, filme, extra }: { estado: EstadoLan; conectado?: boolean; jogo: LeituraDoJogo; filme: ReactNode; extra?: ReactNode }) {
+export function Palco({ estado, conectado = true, jogo, filme, extra }: { estado: EstadoLan; conectado?: boolean; jogo: LeituraDoJogo<JogoNaTela>; filme: ReactNode; extra?: ReactNode }) {
   const [modo, setModo] = useState<ModoDaTela>("AUTO");
   const [comHud, setComHud] = useState(true);
+  const [estatisticas, setEstatisticas] = useState(false);
   const p = estado.partida;
   const cena = escolherCena({ modo, temVideo: filme !== null, jogo, status: p?.status ?? null });
   // A cena na tela troca um pouco depois da decidida, com a animação de entrada cobrindo tudo.
@@ -43,6 +45,7 @@ export function Palco({ estado, conectado = true, jogo, filme, extra }: { estado
       const novo = MODOS.find((m) => m[2] === k);
       if (novo) setModo(novo[0]);
       if (k === "h") setComHud((c) => !c);
+      if (k === "p") setEstatisticas((e) => !e);
       if (k === "f") telaCheia();
     };
     window.addEventListener("keydown", tecla);
@@ -57,13 +60,14 @@ export function Palco({ estado, conectado = true, jogo, filme, extra }: { estado
         <main className={`telao palco ${entrando ? "entrando" : ""}`}>
           <h1 className="sr-only">Transmissão da partida</h1>
           {filme}
-          {comHud && (jogo ? <Hud jogo={jogo} partida={p} /> : p && <PlacarDoSite partida={p} />)}
+          {comHud && (jogo ? <Hud jogo={jogo} partida={p} comEstatisticas={estatisticas || jogo.mostrarEstatisticas} /> : p && <PlacarDoSite partida={p} />)}
         </main>
       )}
       {entrando && p && <Entrada partida={p} />}
       <nav aria-label="Controles da transmissão" className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-1.5 overflow-x-auto bg-black/85 p-1.5 text-sm opacity-100 transition-opacity lg:opacity-0 lg:focus-within:opacity-100 lg:hover:opacity-100">
         {MODOS.map(([m, nome, k]) => <button key={m} type="button" aria-pressed={modo === m} onClick={(e) => { setModo(m); e.currentTarget.blur(); }} className={botao}>{nome} ({k.toUpperCase()})</button>)}
         <button type="button" aria-pressed={comHud} onClick={(e) => { setComHud((c) => !c); e.currentTarget.blur(); }} className={botao}>Placar e cartões (H)</button>
+        <button type="button" aria-pressed={estatisticas} onClick={(e) => { setEstatisticas((x) => !x); e.currentTarget.blur(); }} className={botao}>Prender estatísticas (P)</button>
         <button type="button" onClick={(e) => { telaCheia(); e.currentTarget.blur(); }} className={`${botao} ml-auto`}>Tela cheia (F)</button>
         {extra}
       </nav>

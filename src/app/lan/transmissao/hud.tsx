@@ -2,29 +2,16 @@
 import { Skull, Crosshair } from "@phosphor-icons/react";
 import { AnimatePresence, motion } from "motion/react";
 import type { PartidaVisao } from "@/aplicacao/lan/estado";
-import { timeDaEquipe, type EquipeEmJogo, type JogadorEmJogo, type JogoAoVivo } from "@/aplicacao/lan/gsi";
-import { Avatar, Digitos, Marca, semTime, SUAVE } from "../componentes";
+import type { ArmaEmJogo, EquipeEmJogo, JogadorEmJogo } from "@/aplicacao/lan/gsi";
+import type { JogoNaTela } from "@/aplicacao/lan/leitor";
+import { Digitos, Marca, semTime, SUAVE } from "../componentes";
+import { BarraDaBomba } from "./bomba";
+import { Estatisticas } from "./estatisticas";
+import { Arma, Foto, nomeDaEquipe, pessoa } from "./pecas";
 
 const dinheiro = (n: number) => `$ ${n.toLocaleString("pt-BR")}`;
 const relogio = (s: number) => `${Math.floor(Math.ceil(s) / 60)}:${String(Math.ceil(s) % 60).padStart(2, "0")}`;
 const FASES: Record<string, string> = { freezetime: "Compra", bomb: "Bomba", defuse: "Desarmando", over: "Fim do round", paused: "Pausa", timeout_ct: "Tempo CT", timeout_t: "Tempo TR", warmup: "Aquecimento" };
-
-/** Desenhos do CS2, da Valve, pelo pacote @cs2-toolkit/assets. */
-function Arma({ nome, className = "" }: { nome: string; className?: string }) {
-  // eslint-disable-next-line @next/next/no-img-element -- SVG estático
-  return <img src={`/armas/${nome}.svg`} alt="" className={className} />;
-}
-
-/** Apelido e foto do cadastro. Quem não está na partida aparece com o nome da Steam. */
-function pessoa(j: JogadorEmJogo, p: PartidaVisao | null) {
-  const cadastro = p && [...p.A.jogadores, ...p.B.jogadores].find((c) => c.steamId === j.steamId);
-  return { nickname: cadastro?.nickname ?? j.nome, avatarUrl: cadastro?.avatarUrl ?? null };
-}
-
-export function nomeDaEquipe(e: EquipeEmJogo, p: PartidaVisao | null) {
-  const lado = p && timeDaEquipe(e, p);
-  return lado ? semTime(p[lado].nome) : e.nome || (e.equipe === "CT" ? "CT" : "TR");
-}
 
 function Cartao({ jogador: j, partida, observado }: { jogador: JogadorEmJogo; partida: PartidaVisao | null; observado: boolean }) {
   const quem = pessoa(j, partida);
@@ -46,7 +33,7 @@ function Cartao({ jogador: j, partida, observado }: { jogador: JogadorEmJogo; pa
           {j.arma && <Arma nome={j.arma} className="arma" />}
           <span className="itens">{j.granadas.slice(0, 4).map((g, i) => <Arma key={i} nome={g} />)}</span>
         </div>
-        <Avatar jogador={quem} className="foto" />
+        <Foto quem={quem} />
         <div className="resumo">
           <span className="nick">{quem.nickname}</span>
           <span className="numeros"><Crosshair weight="bold" aria-label="Kills" />{j.kills}<Skull weight="fill" aria-label="Mortes" />{j.mortes}</span>
@@ -67,7 +54,7 @@ function Coluna({ equipe: e, partida, lugar, observado, compra }: { equipe: Equi
   );
 }
 
-function Topo({ jogo, partida }: { jogo: JogoAoVivo; partida: PartidaVisao | null }) {
+function Topo({ jogo, partida }: { jogo: JogoNaTela; partida: PartidaVisao | null }) {
   const { relogio: r, bombaPlantada } = jogo;
   const meio = (e: EquipeEmJogo, lugar: string) => (
     <div className={`metade ${lugar} equipe-${e.equipe}`}>
@@ -79,7 +66,7 @@ function Topo({ jogo, partida }: { jogo: JogoAoVivo; partida: PartidaVisao | nul
     <header className="topo">
       {meio(jogo.esquerda, "esquerda")}
       <div className={`relogio ${bombaPlantada ? "bomba" : ""}`}>
-        <strong>{bombaPlantada && <Arma nome="c4" />}{relogio(r.segundos)}</strong>
+        <strong>{bombaPlantada && <Arma nome="c4" />}{relogio(jogo.bomba?.restante ?? r.segundos)}</strong>
         <small>{FASES[r.fase] ?? `Round ${jogo.round}`}</small>
       </div>
       {meio(jogo.direita, "direita")}
@@ -87,11 +74,26 @@ function Topo({ jogo, partida }: { jogo: JogoAoVivo; partida: PartidaVisao | nul
   );
 }
 
+/** Balas no pente e, ao lado, um desenho por pente cheio que resta. */
+function Municao({ arma: a }: { arma: ArmaEmJogo }) {
+  return (
+    <span>
+      <strong>{a.balas}</strong>
+      {a.cartuchos !== null && <small>+ {a.cartuchos} cartuchos</small>}
+      {a.pentes !== null && (
+        <span className="pentes" role="img" aria-label={`${a.pentes} ${a.pentes === 1 ? "pente" : "pentes"} de reserva`}>
+          {a.pentes > 0 ? Array.from({ length: Math.min(5, a.pentes) }, (_, i) => <i key={i} />) : <small>último pente</small>}
+        </span>
+      )}
+    </span>
+  );
+}
+
 function Observado({ jogador: j, partida }: { jogador: JogadorEmJogo; partida: PartidaVisao | null }) {
   const quem = pessoa(j, partida);
   return (
     <aside className={`em-foco equipe-${j.equipe}`}>
-      <Avatar jogador={quem} className="foto" />
+      <Foto quem={quem} />
       <div className="quem-foco">
         <strong>{quem.nickname}</strong>
         <span>{j.kills} / {j.mortes} / {j.assists}{j.killsNoRound > 0 && <em>{j.killsNoRound} no round</em>}</span>
@@ -101,20 +103,22 @@ function Observado({ jogador: j, partida }: { jogador: JogadorEmJogo; partida: P
       {j.naMao && (
         <div className="municao">
           <Arma nome={j.naMao.icone} />
-          {j.naMao.pente + j.naMao.reserva > 0 && <span><strong>{j.naMao.pente}</strong> / {j.naMao.reserva}</span>}
+          {j.naMao.capacidade > 0 && <Municao arma={j.naMao} />}
         </div>
       )}
     </aside>
   );
 }
 
-export function Hud({ jogo, partida }: { jogo: JogoAoVivo; partida: PartidaVisao | null }) {
+export function Hud({ jogo, partida, comEstatisticas }: { jogo: JogoNaTela; partida: PartidaVisao | null; comEstatisticas: boolean }) {
   const compra = jogo.relogio.fase === "freezetime";
   const observado = jogo.observado?.steamId;
   const vencedora = jogo.vitoria && [jogo.esquerda, jogo.direita].find((e) => e.equipe === jogo.vitoria?.equipe);
   return (
-    <div className="hud">
+    <div className={`hud ${comEstatisticas ? "recolhido" : ""}`}>
       <Topo jogo={jogo} partida={partida} />
+      {jogo.bomba && <BarraDaBomba bomba={jogo.bomba} partida={partida} />}
+      <AnimatePresence>{comEstatisticas && <Estatisticas key="estatisticas" jogo={jogo} partida={partida} />}</AnimatePresence>
       <AnimatePresence>
         {vencedora && (
           <motion.div key={jogo.round} className={`fim-do-round equipe-${vencedora.equipe}`} initial={{ opacity: 0, y: -30 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.45, ease: SUAVE }}>
