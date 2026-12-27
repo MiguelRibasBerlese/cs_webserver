@@ -19,12 +19,17 @@ const zerado = () => ({ kills: 0, deaths: 0, assists: 0, damage: 0, headshot_kil
 const montar = (time) => Object.entries(time.players).map(([steamid, name]) => ({ steamid, name, stats: zerado() }));
 const times = [montar(cfg.team1), montar(cfg.team2)];
 const placar = [0, 0];
+// Com "knife" o servidor não avisa o lado: ele só aparece no vencedor do primeiro round.
+const comecaDeCt = { team1_ct: 0, team2_ct: 1 }[cfg.map_sides[0]] ?? sorte(2);
+console.log("lados", cfg.map_sides[0], `CT: ${cfg[`team${comecaDeCt + 1}`].name}`);
 const time = (i, comJogadores = true) => ({ id: "", name: cfg[`team${i + 1}`].name, series_score: 0, score: placar[i], score_ct: 0, score_t: 0, players: comJogadores ? times[i] : [] });
 
 await enviar({ event: "series_start", num_maps: 1 });
 await enviar({ event: "going_live" });
 while (Math.max(...placar) < 13 && placar[0] + placar[1] < 24) {
   const v = sorte(2);
+  // Uma troca de lado depois do round 12, como no jogo.
+  const ct = placar[0] + placar[1] < 12 ? comecaDeCt : 1 - comecaDeCt;
   placar[v]++;
   for (const j of times.flat()) { j.stats.rounds_played++; j.stats.utility_damage += sorte(12); j.stats.enemies_flashed += sorte(3); }
   const abater = (autores, vitimas, total) => {
@@ -42,7 +47,7 @@ while (Math.max(...placar) < 13 && placar[0] + placar[1] < 24) {
   const melhor = abater(times[v], times[1 - v], times[1 - v].length);
   abater(times[1 - v], times[v], sorte(times[v].length));
   if (melhor) melhor.mvp++;
-  const fim = { event: "round_end", round_number: placar[0] + placar[1], reason: 8, round_time: 0, winner: { side: "3", team: placar[0] > placar[1] ? "team1" : "team2" }, team1: time(0), team2: time(1) };
+  const fim = { event: "round_end", round_number: placar[0] + placar[1], reason: 8, round_time: 0, winner: { side: v === ct ? "3" : "2", team: placar[0] > placar[1] ? "team1" : "team2" }, team1: time(0), team2: time(1) };
   if (Math.max(...placar) === 13 || placar[0] + placar[1] === 24) {
     // Como no plugin: os dois últimos eventos saem juntos.
     await Promise.all([enviar({ event: "map_result", winner: { side: "3", team: "team1" }, team1: time(0, false), team2: time(1, false) }), enviar(fim)]);

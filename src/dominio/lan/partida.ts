@@ -1,3 +1,4 @@
+import { ctDoRound } from "./lados.ts";
 import type { DestaqueDoRound, EstadoPartida, EstatisticaJogador, EventoPartida, RoundJogado } from "./tipos";
 
 /**
@@ -52,7 +53,8 @@ function registrarRound(estado: EstadoPartida, evento: Extract<EventoPartida, { 
   // Com um evento perdido no meio não dá para saber quem venceu: melhor omitir do que inventar.
   if (anteriores.length !== numero - 1) return anteriores;
   const destaque = destaqueDoRound(estado.estatisticas, evento.estatisticas);
-  return [...anteriores, { numero, vencedor: placarA > vitoriasA ? "A" : "B", ...(destaque && { destaque }) }];
+  const vencedor = placarA > vitoriasA ? "A" : "B";
+  return [...anteriores, { numero, vencedor, ...(evento.ladoVencedor && { ct: ctDoRound(vencedor, evento.ladoVencedor) }), ...(destaque && { destaque }) }];
 }
 
 /** O MatchZy só manda totais: o que aconteceu no round é a diferença entre dois eventos seguidos. */

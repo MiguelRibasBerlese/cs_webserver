@@ -2,7 +2,7 @@
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
 import type { PartidaVisao } from "@/aplicacao/lan/estado";
 import type { JogadorLan, Lado } from "@/dominio/lan/tipos";
-import { Avatar, nomeMapa, semTime, SUAVE } from "../componentes";
+import { Avatar, LadoCs, LadosIniciais, nomeMapa, semTime, SUAVE } from "../componentes";
 import { FotoMapa, MapasDoVeto } from "../mapas";
 
 const nomeDaVez = (p: PartidaVisao, lado: Lado) => (p.modo === "CAPITAES" ? p[lado].jogadores[0]?.nickname : semTime(p[lado].nome));
@@ -57,7 +57,7 @@ function Escalacao({ partida: p, lado, vagas, coberta = false }: { partida: Part
   const fora = lado === "A" ? "-105%" : "105%";
   return (
     <motion.section className={`escalacao lado-${lado} ${p.vez === lado ? "na-vez" : ""}`} initial={pronta ? { x: fora } : false} animate={{ x: coberta ? fora : "0%" }} transition={{ duration: 0.9, ease: SUAVE }}>
-      <h2 className="titulo"><small>Time</small>{semTime(nome)}</h2>
+      <h2 className="titulo"><small>Time</small><span className="truncate">{semTime(nome)}</span>{pronta && <LadoCs partida={p} lado={lado} />}</h2>
       <ol>
         {jogadores.map((j, i) => <Ficha key={j.steamId} jogador={j} capitao={i === 0 && p.modo === "CAPITAES"} />)}
         {Array.from({ length: Math.max(0, vagas - jogadores.length) }, (_, i) => <li key={`vaga-${i}`} aria-hidden className="ficha vaga" />)}
@@ -71,6 +71,7 @@ export function VetoAoVivo({ partida: p }: { partida: PartidaVisao }) {
   return (
     <div className="veto">
       <Vez partida={p} lado={p.veto.vez} acao="bane um mapa" />
+      <LadosIniciais partida={p} />
       <MapasDoVeto veto={p.veto} nomes={{ A: p.A.nome, B: p.B.nome }} />
     </div>
   );
@@ -84,6 +85,7 @@ export function TimesProntos({ partida: p, coberta }: { partida: PartidaVisao; c
       <div className="centro">
         <h1 className="titulo">{nomeMapa(p.mapa)}</h1>
         <p>Entrem no servidor e digitem <strong>.ready</strong> no chat</p>
+        {!p.ct && <p className="fora">A faca decide quem começa de CT</p>}
         {p.disponiveis.length > 0 && <p className="fora">De fora nesta: {p.disponiveis.map((j) => j.nickname).join(", ")}</p>}
       </div>
       <Escalacao partida={p} lado="A" vagas={0} coberta={coberta} />

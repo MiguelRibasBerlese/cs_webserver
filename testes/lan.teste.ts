@@ -12,6 +12,7 @@ import { calcularForca, type Tier } from "../src/dominio/lan/forca.ts";
 import { distribuirTags, levantarDestaques } from "../src/dominio/lan/tags.ts";
 import { confirmarRetorno, urlDeEntrada } from "../src/infra/lan/openid.ts";
 import { urlBase } from "../src/infra/lan/url.ts";
+import { ctAgora } from "../src/dominio/lan/lados.ts";
 import { banir, desfazerBan, iniciarVeto, ladoDoVeto, situacaoAntesDoJogo } from "../src/dominio/lan/veto.ts";
 import type { EstadoPartida, EstatisticaJogador } from "../src/dominio/lan/tipos.ts";
 
@@ -193,10 +194,10 @@ test("veto alterna os times a partir do B e sobra um mapa", () => {
     ordem += ladoDoVeto(v);
     v = banir(v, v.mapas[v.banidos.length]);
   }
-  assert.equal(ordem, "BABABA");
+  assert.equal(ordem, "BABABABABA");
   const times = sortear(lista(10), () => 0.5);
-  assert.deepEqual(situacaoAntesDoJogo(times, v, ""), { status: "PRONTA", mapa: "de_cache" });
-  assert.throws(() => banir(v, "de_cache"));
+  assert.deepEqual(situacaoAntesDoJogo(times, v, ""), { status: "PRONTA", mapa: "de_cbble" });
+  assert.throws(() => banir(v, "de_cbble"));
   assert.deepEqual(situacaoAntesDoJogo(times, desfazerBan(v), "de_cache"), { status: "VETO", mapa: "" });
 });
 
@@ -370,4 +371,37 @@ test("partida gravada antes dos campos novos continua legível", () => {
   const { danoUtilitario, cegados, k2, ...antiga } = linha(0, "A", { kills: 4 });
   assert.deepEqual([danoUtilitario, cegados, k2], [0, 0, 0]);
   assert.deepEqual(esquemaEstatisticas.parse([antiga]), [linha(0, "A", { kills: 4 })]);
+});
+
+const comLado = (placarA: number, placarB: number, ladoVencedor: "CT" | "TR") => ({ ...round(placarA, placarB), ladoVencedor });
+
+test("depois da faca, o lado aparece no primeiro round e troca no 12", () => {
+  let e = aplicarEvento(pronta, { tipo: "INICIO" });
+  assert.equal(ctAgora(e, null), null);
+  e = aplicarEvento(e, comLado(1, 0, "TR"));
+  assert.equal(ctAgora(e, null), "B");
+  for (let a = 2; a <= 11; a++) e = aplicarEvento(e, comLado(a, 0, "TR"));
+  assert.equal(ctAgora(e, null), "B");
+  e = aplicarEvento(e, comLado(11, 1, "CT"));
+  assert.equal(ctAgora(e, null), "A");
+  e = aplicarEvento(e, comLado(12, 1, "CT"));
+  assert.deepEqual([e.rounds.at(-1)?.ct, ctAgora(e, null)], ["A", "A"]);
+});
+
+test("o lado escolhido vale desde o começo, e a prorrogação troca no 27 e no 33", () => {
+  const ct = (jogados: number) => ctAgora({ rounds: [], placarA: jogados, placarB: 0 }, "A");
+  assert.deepEqual([0, 11, 12, 24, 26, 27, 32, 33].map(ct), ["A", "A", "B", "B", "B", "A", "A", "B"]);
+});
+
+test("o lado escolhido vai para o MatchZy; sem escolha, vai a faca", () => {
+  const escolha = sortear(lista(4), () => 0.3);
+  const lados = (comecaDeCt?: "A" | "B") => montarConfigMatchzy({ id: 1, mapa: "de_nuke", escolha: { ...escolha, comecaDeCt }, urlBase: "https://x.test", token: "t" }).map_sides;
+  assert.deepEqual([lados(), lados("A"), lados("B")], [["knife"], ["team1_ct"], ["team2_ct"]]);
+});
+
+test("round traz o lado vencedor, e um evento sem ele continua valendo", () => {
+  const time = { score: 1, players: [] };
+  const evento = (winner?: object) => traduzirEvento({ event: "round_end", matchid: 1, team1: time, team2: time, winner })?.evento;
+  const ladoDe = (winner?: object) => { const e = evento(winner); return e?.tipo === "ROUND" ? e.ladoVencedor : "erro"; };
+  assert.deepEqual([ladoDe({ side: "3" }), ladoDe({ side: "2" }), ladoDe(), ladoDe({ side: null })], ["CT", "TR", undefined, undefined]);
 });

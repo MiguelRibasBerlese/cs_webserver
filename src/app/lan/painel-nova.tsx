@@ -113,7 +113,7 @@ export function NovaPartida({ jogadores, presentes, setPresentes, pares, setPare
             <label className="opcao-veto">
               <input type="radio" name="mapa" className="sr-only" checked={mapa === VETO} onChange={() => setMapa(VETO)} />
               <span className="fotos">{FOTOS_DO_VETO.map((m) => <FotoMapa key={m} mapa={m} />)}</span>
-              <span className="nome titulo"><Prohibit aria-hidden size={22} weight="bold" />Decidir no veto</span>
+              <span className="nome titulo"><Prohibit aria-hidden size={22} weight="bold" />No veto</span>
             </label>
             {mapas.map((m) => (
               <label key={m}>

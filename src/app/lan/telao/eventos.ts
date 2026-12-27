@@ -4,6 +4,7 @@ import type { Lado } from "@/dominio/lan/tipos";
 export type Momento =
   | { tipo: "MAPA"; mapa: string }
   | { tipo: "INICIO" }
+  | { tipo: "LADOS" }
   | { tipo: "SORTEIO" }
   | { tipo: "ESCOLHA"; lado: Lado; jogador: LinhaPlacar }
   | { tipo: "ROUND"; lado: Lado; numero: number; destaque: { jogador: LinhaPlacar; kills: number } | null };
@@ -38,14 +39,15 @@ export function detectarMomentos(antes: PartidaVisao | null, agora: PartidaVisao
   if (antes.status === "PRONTA" && agora.status === "AO_VIVO") return [{ tipo: "INICIO" }];
   if (antes.status !== "AO_VIVO" || agora.status !== "AO_VIVO") return [];
 
+  const lados: Momento[] = antes.ct && agora.ct && antes.ct !== agora.ct ? [{ tipo: "LADOS" }] : [];
   const dA = agora.A.placar - antes.A.placar;
   const dB = agora.B.placar - antes.B.placar;
-  if (!((dA === 1 && dB === 0) || (dA === 0 && dB === 1))) return [];
+  if (!((dA === 1 && dB === 0) || (dA === 0 && dB === 1))) return lados;
   const lado: Lado = dA === 1 ? "A" : "B";
   const ganhos = ganhosDeKill(antes, agora);
   const melhor = [...agora[lado].jogadores].sort((x, y) => (ganhos[y.steamId] ?? 0) - (ganhos[x.steamId] ?? 0))[0];
   const kills = melhor ? (ganhos[melhor.steamId] ?? 0) : 0;
-  return [{ tipo: "ROUND", lado, numero: agora.A.placar + agora.B.placar, destaque: kills >= 2 ? { jogador: melhor, kills } : null }];
+  return [{ tipo: "ROUND", lado, numero: agora.A.placar + agora.B.placar, destaque: kills >= 2 ? { jogador: melhor, kills } : null }, ...lados];
 }
 
 /** Frase curta embaixo do nome do time: match point vale mais que sequência. */

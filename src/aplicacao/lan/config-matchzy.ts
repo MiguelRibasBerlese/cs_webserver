@@ -14,7 +14,7 @@ export function montarConfigMatchzy(dados: { id: number; mapa: string; escolha: 
     matchid: dados.id,
     num_maps: 1,
     maplist: [dados.mapa],
-    map_sides: ["knife"],
+    map_sides: [escolha.comecaDeCt ? (escolha.comecaDeCt === "A" ? "team1_ct" : "team2_ct") : "knife"],
     skip_veto: true,
     players_per_team: escolha.timeA.length,
     min_players_to_ready: escolha.timeA.length,

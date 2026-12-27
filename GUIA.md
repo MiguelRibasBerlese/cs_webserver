@@ -57,8 +57,10 @@ telão (`/lan/telao`) consulta o estado a cada 2 segundos.
 - Regras puras em `src/dominio/lan/`, testadas em `testes/lan.teste.ts` (`npm test`).
 - Cadastro dos jogadores em `/lan/cadastro` com "Entrar com a Steam" (OpenID, sem chave de API).
   Só cadastra: não cria sessão nem dá acesso ao painel. O cadastro manual do painel fica de reserva.
-- Mapa por veto (`src/dominio/lan/veto.ts`): 7 mapas, bans alternados começando pelo time B, sobra um.
+- Mapa por veto (`src/dominio/lan/veto.ts`): os 11 mapas de bomba do Competitivo, bans alternados começando pelo time B, sobra um.
   O organizador clica pelos capitães e pode desfazer. O mapa direto continua disponível no painel.
+- Lados (`src/dominio/lan/lados.ts`): o padrão é a faca, e o painel pode fixar quem começa de CT (`map_sides`). O MatchZy não avisa o
+  resultado da faca: o lado sai do `winner.side` do primeiro round, e as trocas seguem a conta do plugin (12, 27, 33...).
 - Uma partida encerrada pode sair do ranking pelo painel (vira `CANCELADA`, sem apagar os dados).
 - Entrada do MatchZy validada em `src/aplicacao/lan/esquemas.ts`.
 - `npm run lan:simular -- '<comando do painel>'` faz o papel do servidor de CS2.
