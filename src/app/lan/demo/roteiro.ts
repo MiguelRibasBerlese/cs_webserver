@@ -77,7 +77,7 @@ export function montarRoteiro(): Passo[] {
     veto = banir(veto, mapa);
     if (ladoDoVeto(veto)) anotar("Veto", "VETO", 3600);
   }
-  anotar("Times", "PRONTA", 9000);
+  anotar("Mapa", "PRONTA", 16000);
 
   const zerada = (steamId: string, lado: Lado): EstatisticaJogador => ({
     steamId, lado, nickname: JOGADORES.find((j) => j.steamId === steamId)!.nickname, kills: 0, deaths: 0, assists: 0, dano: 0, headshots: 0,

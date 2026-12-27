@@ -112,7 +112,8 @@ Seção 3 e do `DESIGN.md` (inclusive a tabela de tradução do protótipo, mais
 - Telão em `src/app/lan/telao/`: tudo é medido em `--u` (1px numa tela de 1920x1080), então cabe em qualquer TV sem rolar.
   No celular, a página rola e as cenas do fim ficam uma embaixo da outra.
 - `eventos.ts` compara duas leituras do estado e decide as animações de tela cheia (mapa, início, round).
-  Só usa dados que o MatchZy envia no fim do round.
+  Só usa dados que o MatchZy envia no fim do round. O mapa decidido é revelado sempre, no fim do veto ou logo
+  depois do sorteio e da última escolha quando o organizador já marcou o mapa.
 - No fim da partida o telão reveza MVP da partida, destaques com as tags, placar, ranking e, a partir da
   segunda partida, MVP do campeonato. As setas do teclado trocam de cena.
 - `/lan/estatisticas` é aberta a todos: partida atual, ranking e histórico. Não mostra level nem tier.

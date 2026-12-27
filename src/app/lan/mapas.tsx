@@ -8,7 +8,14 @@ import { nomeMapa, semTime } from "./componentes";
 /** Ponto da foto que não pode sair do quadro quando o cartão é estreito. */
 const FOCO: Record<string, string> = { de_mirage: "46%", de_inferno: "50%", de_dust2: "44%", de_nuke: "43%", de_ancient: "50%", de_anubis: "55%", de_cache: "28%", de_overpass: "50%", de_train: "57%", de_vertigo: "52%" };
 
+export const TODOS_OS_MAPAS = Object.keys(FOCO);
+
 const caminho = (mapa: string) => `/mapas/${mapa}.webp`;
+
+/** Deixa as fotos no cache, para nenhuma aparecer pela metade no meio de uma animação. */
+export function carregarFotos() {
+  for (const mapa of TODOS_OS_MAPAS) new Image().src = caminho(mapa);
+}
 
 /** Imagens do jogo, da Valve, pelo repositório MurkyYT/cs2-map-icons. */
 export function FotoMapa({ mapa, className = "" }: { mapa: string; className?: string }) {

@@ -80,11 +80,11 @@ export function Rounds({ partida: p }: { partida: PartidaVisao }) {
 }
 
 /** Ondas de choque da granada, saindo do ponto (x, y) da tela. */
-export function Ondas({ x = "50%", y = "50%" }: { x?: string; y?: string }) {
+export function Ondas({ x = "50%", y = "50%", atraso = 0.2 }: { x?: string; y?: string; atraso?: number }) {
   return (
     <span aria-hidden className="ondas" style={{ left: x, top: y }}>
       {[0, 1, 2].map((i) => (
-        <motion.i key={i} initial={{ scale: 0.1, opacity: 0.3 }} animate={{ scale: 1, opacity: 0 }} transition={{ delay: 0.2 + i * 0.35, duration: 2.6, ease: "easeOut" }} />
+        <motion.i key={i} initial={{ scale: 0.1, opacity: 0 }} animate={{ scale: 1, opacity: [0, 0.3, 0] }} transition={{ delay: atraso + i * 0.35, duration: 2.6, ease: "easeOut", opacity: { delay: atraso + i * 0.35, duration: 2.6, times: [0, 0.01, 1], ease: "easeOut" } }} />
       ))}
     </span>
   );
