@@ -6,6 +6,7 @@ import type { EstadoLan } from "@/aplicacao/lan/estado";
 import { Marca } from "../componentes";
 import { useEstado } from "../use-estado";
 import { Palco } from "./palco";
+import { useCamera, type SituacaoDaCamera } from "./use-camera";
 import { useJogo, type SituacaoDaPonte } from "./use-jogo";
 
 type OpcoesDeCaptura = DisplayMediaStreamOptions & { selfBrowserSurface?: "exclude"; surfaceSwitching?: "exclude"; monitorTypeSurfaces?: "include" };
@@ -15,10 +16,16 @@ const CAPTURA: OpcoesDeCaptura = {
   audio: false, selfBrowserSurface: "exclude", surfaceSwitching: "exclude", monitorTypeSurfaces: "include",
 };
 
+const BOTAO = "min-h-11 cursor-pointer rounded-componente px-3 font-semibold whitespace-nowrap hover:bg-white/15";
+
 const AVISOS: Record<SituacaoDaPonte, string> = {
   PROCURANDO: "Procurando o programa neste computador. Se o navegador pedir acesso à rede local, permita.",
   SEM_CS2: "Programa aberto. Falta o CS2 enviar os dados: abra o jogo, ou feche e abra de novo se ele já estava aberto.",
   RECEBENDO: "Recebendo os dados do CS2.",
+};
+
+const CAMERA: Record<SituacaoDaCamera, string> = {
+  ESPERANDO: "Câmera automática", FILMANDO: "Câmera automática", SEM_FOCO: "Câmera parada: clique no CS2", FECHADA: "Câmera: abra o 3664-camera",
 };
 
 export function Transmissao({ inicial }: { inicial: EstadoLan }) {
@@ -27,6 +34,8 @@ export function Transmissao({ inicial }: { inicial: EstadoLan }) {
   const [aberta, setAberta] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const { jogo, ponte } = useJogo(true);
+  const [comCamera, setComCamera] = useState(true);
+  const camera = useCamera(jogo, aberta && comCamera);
 
   const capturar = async () => {
     setErro(null);
@@ -48,7 +57,10 @@ export function Transmissao({ inicial }: { inicial: EstadoLan }) {
     return (
       <Palco
         estado={estado} conectado={conectado} jogo={jogo} filme={stream && <Filme stream={stream} />}
-        extra={<button type="button" onClick={capturar} className="min-h-11 cursor-pointer rounded-componente px-3 font-semibold whitespace-nowrap hover:bg-white/15">{stream ? "Trocar a janela" : "Escolher a janela do jogo"}</button>}
+        extra={<>
+          <button type="button" aria-pressed={comCamera} onClick={(e) => { setComCamera((c) => !c); e.currentTarget.blur(); }} className={`${BOTAO} aria-pressed:bg-laranja aria-pressed:text-(--color-base)`}>{CAMERA[comCamera ? camera : "ESPERANDO"]}</button>
+          <button type="button" onClick={capturar} className={BOTAO}>{stream ? "Trocar a janela" : "Escolher a janela do jogo"}</button>
+        </>}
       />
     );
   }
@@ -84,10 +96,11 @@ function Preparo({ ponte, erro, capturar }: { ponte: SituacaoDaPonte; erro: stri
         <Passo numero={2} titulo="Entrar como espectador">
           <p>No CS2, em Vídeo, use Tela cheia em janela. Entre no servidor com a conta espectadora e digite no console:</p>
           <p><code className="rounded-componente bg-base px-3 py-2 text-lg font-bold text-primary select-all">exec 3664_transmissao</code></p>
-          <p>A câmera passa a trocar de jogador sozinha. Para escolher, use as teclas de 1 a 0.</p>
+          <p>Para a câmera trocar de jogador sozinha, baixe e abra também este programa. Ele aperta as teclas de 1 a 0 no CS2, só com o jogo na frente. Se você apertar uma tecla, ele espera 10 segundos.</p>
+          <a href="/transmissao/3664-camera.bat" download className="botao"><DownloadSimple size={22} weight="bold" aria-hidden />Baixar a câmera automática</a>
         </Passo>
         <Passo numero={3} titulo="Mostrar na TV">
-          <p>Com a TV como segunda tela, arraste esta janela para ela. Clique no botão, escolha a janela do Counter-Strike 2 e aperte F para tela cheia.</p>
+          <p>Com a TV como segunda tela, arraste esta janela para ela. Clique no botão, escolha a janela do Counter-Strike 2, aperte F para tela cheia e clique no CS2, para ele ficar na frente no outro monitor.</p>
           <p>O som sai do próprio CS2. Para ouvir na TV, escolha a TV como dispositivo de áudio nas configurações do jogo.</p>
           <button type="button" onClick={capturar} className="botao-principal"><MonitorPlay size={24} weight="bold" aria-hidden />Escolher a janela do jogo</button>
           {erro && <p role="alert" className="font-semibold text-defeat">{erro}</p>}
