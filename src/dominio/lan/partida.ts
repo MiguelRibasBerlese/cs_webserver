@@ -1,3 +1,4 @@
+import { ErroDeEscolha } from "./times.ts";
 import { ctDoRound } from "./lados.ts";
 import type { DestaqueDoRound, EstadoPartida, EstatisticaJogador, EventoPartida, RoundJogado } from "./tipos";
 
@@ -55,6 +56,14 @@ function registrarRound(estado: EstadoPartida, evento: Extract<EventoPartida, { 
   const destaque = destaqueDoRound(estado.estatisticas, evento.estatisticas);
   const vencedor = placarA > vitoriasA ? "A" : "B";
   return [...anteriores, { numero, vencedor, ...(evento.ladoVencedor && { ct: ctDoRound(vencedor, evento.ladoVencedor) }), ...(destaque && { destaque }) }];
+}
+
+/** Cancelada depois de começar: os dados continuam guardados e ela pode voltar ao ranking. */
+export const podeContar = (e: EstadoPartida): boolean => e.status === "CANCELADA" && e.estatisticas.length > 0 && e.placarA + e.placarB > 0;
+
+export function contarNoRanking<P extends EstadoPartida>(partida: P): P {
+  if (!podeContar(partida)) throw new ErroDeEscolha("Esta partida não tem rounds para contar.");
+  return { ...partida, status: "ENCERRADA" };
 }
 
 /** O MatchZy só manda totais: o que aconteceu no round é a diferença entre dois eventos seguidos. */

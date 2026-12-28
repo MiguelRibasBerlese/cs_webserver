@@ -88,6 +88,7 @@ confirmada. O que a versão 0.8.15 obriga (conferido no código-fonte dela):
 - Quem não tem avaliação conta como level 17.
 - Tags (`src/dominio/lan/tags.ts`): uma por jogador, sem repetir, só no fim da partida e só com campos que o MatchZy preenche.
 - MVP do campeonato: maior nota entre quem jogou pelo menos metade das partidas de quem mais jogou.
+- Partida cancelada depois de começar pode voltar: aba Ranking do painel, "Fora do ranking" (`contarNoRanking`).
 - `montarVisao` (`src/aplicacao/lan/visao.ts`) monta tudo o que é público. `obterEstatisticas` alimenta a aba aberta.
 
 MVP: maior nota do time vencedor. Pesos em `src/dominio/lan/pontuacao.ts`.

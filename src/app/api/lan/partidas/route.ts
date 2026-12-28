@@ -1,13 +1,24 @@
 import { randomInt } from "node:crypto";
 import { esquemaNovaPartida } from "@/aplicacao/lan/esquemas";
 import { equilibrar } from "@/dominio/lan/equilibrio";
-import { ErroDeEscolha, iniciarComCapitaes, sortear } from "@/dominio/lan/times";
+import { podeContar } from "@/dominio/lan/partida";
+import { nomeDoTime, ErroDeEscolha, iniciarComCapitaes, sortear } from "@/dominio/lan/times";
 import { iniciarVeto, situacaoAntesDoJogo, VETO } from "@/dominio/lan/veto";
 import { comoOrganizador } from "@/infra/lan/http";
 import { obterPerfis } from "@/aplicacao/lan/perfis";
-import { criarPartida, listarJogadores, ultimaEscolha } from "@/infra/lan/repositorio";
+import { criarPartida, listarCanceladas, listarJogadores, ultimaEscolha } from "@/infra/lan/repositorio";
 
 const aleatorio = () => randomInt(2 ** 32) / 2 ** 32;
+
+/** Partidas canceladas depois de começar, que ainda podem ir para o ranking. */
+export const GET = () =>
+  comoOrganizador(async () => {
+    const foraDoRanking = (await listarCanceladas()).filter(podeContar).map((p) => ({
+      id: p.id, mapa: p.mapa, criadaEm: p.criadaEm, placarA: p.placarA, placarB: p.placarB,
+      nomeA: nomeDoTime(p.escolha, "A"), nomeB: nomeDoTime(p.escolha, "B"),
+    }));
+    return Response.json(foraDoRanking);
+  });
 
 export const POST = (req: Request) =>
   comoOrganizador(async () => {
