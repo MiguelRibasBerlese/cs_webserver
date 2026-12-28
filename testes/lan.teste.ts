@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { esquemaEstatisticas, lerListaDeForcas, traduzirEvento } from "../src/aplicacao/lan/esquemas.ts";
 import { montarConfigMatchzy } from "../src/aplicacao/lan/config-matchzy.ts";
-import { aplicarEvento } from "../src/dominio/lan/partida.ts";
+import { aplicarEvento, contarNoRanking, podeContar } from "../src/dominio/lan/partida.ts";
 import { calcularAdr, elegerMvp, elegerMvpDoCampeonato, montarRanking } from "../src/dominio/lan/pontuacao.ts";
 import { disponiveis, escolhaCompleta, escolherJogador, iniciarComCapitaes, ladoDaVez, ordemDeEntrada, sortear, trocarJogadores } from "../src/dominio/lan/times.ts";
 import { montarVisao } from "../src/aplicacao/lan/visao.ts";
@@ -404,4 +404,14 @@ test("round traz o lado vencedor, e um evento sem ele continua valendo", () => {
   const evento = (winner?: object) => traduzirEvento({ event: "round_end", matchid: 1, team1: time, team2: time, winner })?.evento;
   const ladoDe = (winner?: object) => { const e = evento(winner); return e?.tipo === "ROUND" ? e.ladoVencedor : "erro"; };
   assert.deepEqual([ladoDe({ side: "3" }), ladoDe({ side: "2" }), ladoDe(), ladoDe({ side: null })], ["CT", "TR", undefined, undefined]);
+});
+
+test("partida cancelada com rounds pode voltar ao ranking; as outras não", () => {
+  const cancelada: EstadoPartida = { ...pronta, status: "CANCELADA", placarA: 13, placarB: 7, estatisticas: [linha(0, "A", { kills: 9 })] };
+  assert.equal(contarNoRanking(cancelada).status, "ENCERRADA");
+  assert.equal(montarRanking([contarNoRanking(cancelada)])[0].kills, 9);
+  for (const p of [{ ...cancelada, status: "AO_VIVO" as const }, { ...cancelada, estatisticas: [] }, { ...cancelada, placarA: 0, placarB: 0 }]) {
+    assert.equal(podeContar(p), false);
+    assert.throws(() => contarNoRanking(p));
+  }
 });
