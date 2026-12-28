@@ -7,7 +7,8 @@ pause
 exit /b
 #INICIO#
 # Aperta no CS2 a tecla do jogador que a pagina de transmissao escolheu, como faria quem filma.
-# So aperta de 0 a 9 e F9, e so com o CS2 em primeiro plano. A F9 executa o 3664_alto.cfg, o unico arquivo
+# So aperta de 0 a 9 e F9, e so no CS2. Com outra janela na frente, passa o teclado ao CS2 por um instante e devolve.
+# A F9 executa o 3664_alto.cfg, o unico arquivo
 # que ele escreve, com a posicao da visao de cima. Sem acentos de proposito.
 $ErrorActionPreference = 'Stop'
 $porta = 3665
@@ -17,13 +18,61 @@ Add-Type -Namespace Lan -Name Janela -MemberDefinition @'
 [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
 [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr janela, out uint processo);
 [DllImport("user32.dll")] public static extern void keybd_event(byte tecla, byte codigo, uint acao, UIntPtr extra);
+[DllImport("user32.dll")] public static extern void mouse_event(uint acao, int x, int y, uint dados, UIntPtr extra);
+[DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr janela);
+[DllImport("user32.dll")] public static extern bool IsIconic(IntPtr janela);
+[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr janela, int modo);
+[DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr janela, IntPtr depois, int x, int y, int l, int a, uint opcoes);
+[DllImport("user32.dll", EntryPoint = "GetWindowLong")] public static extern int Estilo(IntPtr janela, int indice);
+[DllImport("user32.dll")] public static extern bool GetCursorPos(out long ponto);
+[DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
 '@
 
-function Testar-Cs2NaFrente {
-  [uint32]$id = 0
-  [void][Lan.Janela]::GetWindowThreadProcessId([Lan.Janela]::GetForegroundWindow(), [ref]$id)
-  $p = Get-Process -Id $id -ErrorAction SilentlyContinue
-  return ($null -ne $p -and $p.ProcessName -eq 'cs2')
+function Achar-JanelaCs2 {
+  $p = Get-Process cs2 -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne [IntPtr]::Zero } | Select-Object -First 1
+  if ($p) { return $p.MainWindowHandle }
+  return [IntPtr]::Zero
+}
+
+function Trazer([IntPtr]$janela) {
+  for ($i = 0; $i -lt 5; $i++) {
+    # O Windows so deixa trocar a janela da frente quem acabou de mexer no teclado ou no mouse. Este movimento e de zero pixel.
+    [Lan.Janela]::mouse_event(1, 0, 0, 0, [UIntPtr]::Zero)
+    [void][Lan.Janela]::SetForegroundWindow($janela)
+    Start-Sleep -Milliseconds 20
+    if ([Lan.Janela]::GetForegroundWindow() -eq $janela) { return $true }
+  }
+  return $false
+}
+
+# Aperta a tecla no CS2 mesmo com outra janela na frente. Falso quando o CS2 nao esta aberto ou o Windows nao deixou.
+function Apertar-NoCs2([int]$tecla, [int]$codigo) {
+  $cs2 = Achar-JanelaCs2
+  if ($cs2 -eq [IntPtr]::Zero) { return $false }
+  $antes = [Lan.Janela]::GetForegroundWindow()
+  if ($antes -eq $cs2) { Apertar $tecla $codigo; return $true }
+  [long]$ponto = 0
+  [void][Lan.Janela]::GetCursorPos([ref]$ponto)
+  $xy = [BitConverter]::GetBytes($ponto)
+  # A janela que estava na frente fica por cima durante a troca, para o jogo nao piscar na tela.
+  $prender = $antes -ne [IntPtr]::Zero -and -not ([Lan.Janela]::Estilo($antes, -20) -band 8)
+  if ($prender) { [void][Lan.Janela]::SetWindowPos($antes, [IntPtr](-1), 0, 0, 0, 0, 19) }
+  try {
+    # Minimizado, o CS2 nao desenha e o video para. Ele volta a abrir, atras das outras janelas.
+    if ([Lan.Janela]::IsIconic($cs2)) { [void][Lan.Janela]::ShowWindow($cs2, 4); Start-Sleep -Milliseconds 300 }
+    $foi = Trazer $cs2
+    if ($foi) {
+      Start-Sleep -Milliseconds 80
+      # Quem clicou em outra janela nesse meio tempo nao recebe a tecla.
+      $foi = [Lan.Janela]::GetForegroundWindow() -eq $cs2
+      if ($foi) { Apertar $tecla $codigo; Start-Sleep -Milliseconds 40 }
+    }
+    return $foi
+  } finally {
+    if ($antes -ne [IntPtr]::Zero -and [Lan.Janela]::GetForegroundWindow() -eq $cs2) { [void](Trazer $antes) }
+    if ($prender) { [void][Lan.Janela]::SetWindowPos($antes, [IntPtr](-2), 0, 0, 0, 0, 19) }
+    [void][Lan.Janela]::SetCursorPos([BitConverter]::ToInt32($xy, 0), [BitConverter]::ToInt32($xy, 4))
+  }
 }
 
 function Apertar([int]$tecla, [int]$codigo) {
@@ -73,7 +122,7 @@ try { $ouvinte.Start() } catch {
   Write-Host "  Nao consegui abrir a porta $porta. A camera ja deve estar aberta em outra janela." -ForegroundColor Red
   return
 }
-Write-Host '  [ok] Camera ligada. Clique no CS2 e deixe ele na frente.' -ForegroundColor Green
+Write-Host '  [ok] Camera ligada. O CS2 pode ficar atras de outras janelas, mas nao minimize.' -ForegroundColor Green
 Write-Host '  Para filmar na mao, use as teclas de 1 a 0: a camera espera 10 segundos.'
 Write-Host '  Para desligar, feche esta janela.'
 
@@ -94,16 +143,15 @@ try {
       if ($pedido.HttpMethod -eq 'OPTIONS') { Responder $contexto 204 ''; continue }
       if ($pedido.HttpMethod -ne 'POST' -or $pedido.Url.AbsolutePath -notmatch '^/(tecla/[0-9]|alto(/-?[0-9]{1,5}){5})$') { Responder $contexto 404 ''; continue }
       $partes = $pedido.Url.AbsolutePath.Trim('/').Split('/')
-      if (-not (Testar-Cs2NaFrente)) { Responder $contexto 200 'sem-foco'; continue }
       if ($partes[0] -eq 'tecla') {
         $numero = [int]$partes[1]
         $codigo = if ($numero -eq 0) { 11 } else { $numero + 1 }
-        Apertar (48 + $numero) $codigo
+        $foi = Apertar-NoCs2 (48 + $numero) $codigo
       } elseif ($pasta) {
         [IO.File]::WriteAllText((Join-Path $pasta '3664_alto.cfg'), "spec_mode 4`nspec_goto $($partes[1..5] -join ' ')`n")
-        Apertar 120 67
-      }
-      Responder $contexto 200 'ok'
+        $foi = Apertar-NoCs2 120 67
+      } else { $foi = $true }
+      Responder $contexto 200 $(if ($foi) { 'ok' } else { 'sem-foco' })
     } catch { try { $contexto.Response.Abort() } catch { } }
   }
 } finally { $ouvinte.Close() }
