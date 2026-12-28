@@ -5,7 +5,7 @@ import { criarLeitor, type JogoNaTela } from "@/aplicacao/lan/leitor";
 
 /** O programa do PC espectador só atende neste computador. */
 const PONTE = "http://localhost:3664/estado";
-const INTERVALO_MS = 200;
+const INTERVALO_MS = 100;
 const NOVA_TENTATIVA_MS = 1500;
 /** O CS2 escreve várias vezes por segundo durante a partida; muito tempo calado é jogo fechado ou travado. */
 const VALIDADE_MS = 15000;

@@ -25,6 +25,10 @@ export const tokenDaPartida = (id: number): string => assinar(`matchzy:${id}`);
 export const tokenConfere = (id: number, recebido: string | null): boolean =>
   recebido !== null && iguais(recebido, tokenDaPartida(id));
 
+/** Vai no endereço, porque o CS2 não envia cabeçalho. É outro token: com ele só se mexe em quem está pronto e na pausa. */
+export const tokenDoRegistro = (): string => assinar("registro").slice(0, 32);
+export const tokenDoRegistroConfere = (recebido: string): boolean => iguais(recebido, tokenDoRegistro());
+
 export const senhaConfere = (senha: string): boolean => iguais(senha, variavel("SENHA_ORGANIZADOR", 12));
 
 export async function abrirSessao(): Promise<void> {

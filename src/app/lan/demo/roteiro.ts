@@ -2,6 +2,7 @@ import { montarVisao, type EstadoLan } from "@/aplicacao/lan/visao";
 import { destaqueDoRound } from "@/dominio/lan/partida";
 import { elegerMvpDoCampeonato, montarRanking } from "@/dominio/lan/pontuacao";
 import { disponiveis, escolherJogador, iniciarComCapitaes, sortear, ladoDaVez } from "@/dominio/lan/times";
+import { SALA_VAZIA, type Sala } from "@/dominio/lan/sala";
 import type { Escolha, EstadoPartida, EstatisticaJogador, Lado, ModoEscolha, StatusPartida, Veto } from "@/dominio/lan/tipos";
 import { banir, iniciarVeto, ladoDoVeto, restantes } from "@/dominio/lan/veto";
 
@@ -10,6 +11,8 @@ const NICKS = ["Mgl", "jvr", "For", "Brn", "ggt", "Guimarreta", "BBz", "Rogerinh
 const JOGADORES = NICKS.map((nickname, i) => ({ steamId: `demo-${i}`, nickname, avatarUrl: null }));
 /** 13 a 10: sequência, virada e match point aparecem no caminho. */
 const VENCEDORES = "BABBAAAABABBABAABBABAAA".split("").slice(0, 23) as Lado[];
+
+const ROUND_DA_PAUSA = 4;
 
 export interface Passo { capitulo: string; estado: EstadoLan; esperaMs: number }
 
@@ -22,8 +25,8 @@ function semente(s: number) {
   };
 }
 
-const visao = (id: number, status: StatusPartida, escolha: Escolha, veto: Veto, jogo: EstadoPartida, modo: ModoEscolha = "CAPITAES") =>
-  montarVisao({ ...jogo, id, status, modo, mapa: ladoDoVeto(veto) ? "" : restantes(veto)[0], escolha, veto });
+const visao = (id: number, status: StatusPartida, escolha: Escolha, veto: Veto, jogo: EstadoPartida, modo: ModoEscolha = "CAPITAES", sala: Sala = SALA_VAZIA) =>
+  montarVisao({ ...jogo, id, status, modo, mapa: ladoDoVeto(veto) ? "" : restantes(veto)[0], escolha, veto, sala });
 
 function jogarRound(jogo: EstadoPartida, vencedor: Lado, sorte: () => number): EstadoPartida {
   const estatisticas = jogo.estatisticas.map((e) => ({ ...e, roundsJogados: e.roundsJogados + 1 }));
@@ -62,8 +65,8 @@ export function montarRoteiro(): Passo[] {
   let escolha = iniciarComCapitaes(JOGADORES, "demo-0", "demo-1");
   let veto = iniciarVeto();
   let jogo: EstadoPartida = { status: "PRONTA", placarA: 0, placarB: 0, estatisticas: [], rounds: [] };
-  const anotar = (capitulo: string, status: StatusPartida, esperaMs: number, ranking: EstadoLan["ranking"] = []) =>
-    passos.push({ capitulo, esperaMs, estado: { partida: visao(1, status, escolha, veto, jogo), ranking, mvpCampeonato: elegerMvpDoCampeonato(ranking) } });
+  const anotar = (capitulo: string, status: StatusPartida, esperaMs: number, ranking: EstadoLan["ranking"] = [], sala = SALA_VAZIA) =>
+    passos.push({ capitulo, esperaMs, estado: { partida: visao(1, status, escolha, veto, jogo, "CAPITAES", sala), ranking, mvpCampeonato: elegerMvpDoCampeonato(ranking) } });
 
   passos.push({ capitulo: "Espera", esperaMs: 6000, estado: { partida: null, ranking: [], mvpCampeonato: null } });
   const sorteada = sortear(JOGADORES, sorte);
@@ -78,7 +81,9 @@ export function montarRoteiro(): Passo[] {
     veto = banir(veto, mapa);
     if (ladoDoVeto(veto)) anotar("Veto", "VETO", 3000);
   }
-  anotar("Mapa", "PRONTA", 16000);
+  anotar("Mapa", "PRONTA", 13000);
+  const chegada = [3, 0, 7, 5, 1, 9, 2, 8, 4, 6].map((i) => JOGADORES[i].steamId);
+  chegada.forEach((_, i) => anotar("Prontos", "PRONTA", i < chegada.length - 1 ? 700 : 3000, [], { ...SALA_VAZIA, prontos: chegada.slice(0, i + 1) }));
 
   const zerada = (steamId: string, lado: Lado): EstatisticaJogador => ({
     steamId, lado, nickname: JOGADORES.find((j) => j.steamId === steamId)!.nickname, kills: 0, deaths: 0, assists: 0, dano: 0, headshots: 0,
@@ -91,6 +96,10 @@ export function montarRoteiro(): Passo[] {
   VENCEDORES.forEach((v, i) => {
     jogo = jogarRound(jogo, v, sorte);
     if (i < VENCEDORES.length - 1) anotar("Ao vivo", "AO_VIVO", 7500);
+    if (i === ROUND_DA_PAUSA) {
+      anotar("Pausa", "AO_VIVO", 7000, [], { ...SALA_VAZIA, pausa: { lado: "B" } });
+      anotar("Ao vivo", "AO_VIVO", 2000);
+    }
   });
   jogo = { ...jogo, status: "ENCERRADA" };
   anotar("Final", "ENCERRADA", 90000, montarRanking([{ ...anterior, status: "ENCERRADA" }, jogo]));

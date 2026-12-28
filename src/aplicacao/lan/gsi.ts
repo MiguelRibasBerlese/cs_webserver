@@ -53,6 +53,7 @@ export interface JogoAoVivo {
   bombaPlantada: boolean;
   /** `steamId` vazio quando o CS2 não diz quem é. */
   desarmando: { steamId: string } | null;
+  plantando: { steamId: string } | null;
   momento: "COMPRA" | "JOGANDO" | "FIM";
   vitoria: { equipe: Equipe; motivo: string } | null;
 }
@@ -145,6 +146,7 @@ export function lerGsi(bruto: unknown): JogoAoVivo | null {
     relogio: { fase: contagem.phase, segundos: Math.max(0, contagem.phase_ends_in) },
     bombaPlantada: plantada,
     desarmando: plantada && (bomb.state === "defusing" || contagem.phase === "defuse") ? { steamId: bomb.player } : null,
+    plantando: !acabou && bomb.state === "planting" ? { steamId: bomb.player } : null,
     momento: acabou ? "FIM" : round.phase === "freezetime" ? "COMPRA" : "JOGANDO",
     vitoria: acabou && venceu ? { equipe: venceu, motivo: (motivoConfere && MOTIVOS.find(([r]) => r.test(motivo))?.[1]) || "" } : null,
   };

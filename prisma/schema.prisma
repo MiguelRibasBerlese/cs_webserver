@@ -120,6 +120,8 @@ model PartidaLan {
   placarB       Int             @default(0)
   estatisticas  Json            @default("[]")
   rounds        Json            @default("[]")
+  // Quem deu .ready e se o jogo está pausado, lidos do registro do servidor.
+  sala          Json            @default("{}")
   criadaEm      DateTime        @default(now())
   encerradaEm   DateTime?
 

@@ -9,6 +9,7 @@ import { useEstado, useVersaoNova } from "../use-estado";
 import { EscolhaAoVivo, TimesProntos, VetoAoVivo } from "./escolha";
 import { detectarMomentos, ganhosDeKill, situacaoDoTime, type Momento } from "./eventos";
 import { Final } from "./final";
+import { TelaDePausa } from "./pausa";
 import { Tomada } from "./tomada";
 import "./telao.css";
 
@@ -96,6 +97,7 @@ function Espera({ estado }: { estado: EstadoLan }) {
 }
 
 function Jogo({ partida: p, ganhos }: { partida: PartidaVisao; ganhos: Record<string, number> }) {
+  const naPausa = (l: "A" | "B") => ({ nome: semTime(p[l].nome), placar: p[l].placar, classe: `lado-${l}` });
   return (
     <div className="jogo">
       <header className="barra">
@@ -107,6 +109,13 @@ function Jogo({ partida: p, ganhos }: { partida: PartidaVisao; ganhos: Record<st
       <PlacarGrande partida={p} />
       <Rounds partida={p} />
       <div className="tabelas">{LADOS.map((l) => <Placar key={l} time={p[l]} lado={l} ganhos={ganhos} />)}</div>
+      <AnimatePresence>
+        {p.pausa && (
+          <TelaDePausa key="pausa" esquerda={naPausa("A")} direita={naPausa("B")} quem={p.pausa.lado && semTime(p[p.pausa.lado].nome)}>
+            <div className="tabelas">{LADOS.map((l) => <Placar key={l} time={p[l]} lado={l} />)}</div>
+          </TelaDePausa>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

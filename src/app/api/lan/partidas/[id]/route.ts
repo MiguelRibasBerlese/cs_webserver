@@ -6,7 +6,7 @@ import { ErroDeEscolha, escolherJogador, trocarJogadores } from "@/dominio/lan/t
 import { banir, desfazerBan, situacaoAntesDoJogo } from "@/dominio/lan/veto";
 import { comoOrganizador, erro } from "@/infra/lan/http";
 import { alterarPartida, buscarPartida } from "@/infra/lan/repositorio";
-import { tokenDaPartida } from "@/infra/lan/seguranca";
+import { tokenDaPartida, tokenDoRegistro } from "@/infra/lan/seguranca";
 import { urlBase } from "@/infra/lan/url";
 
 type Contexto = { params: Promise<{ id: string }> };
@@ -18,7 +18,9 @@ export const GET = (req: Request, ctx: Contexto) =>
     const partida = await buscarPartida(await lerId(ctx));
     if (partida?.status !== "PRONTA") return erro("A partida não está pronta para carregar.", 409);
     const url = `${urlBase(req)}/api/matchzy/${partida.id}/config`;
-    return Response.json({ comando: `matchzy_loadmatch_url "${url}" "${CABECALHO_TOKEN}" "${tokenDaPartida(partida.id)}"` });
+    // Depois da partida, liga o registro: é por ele que o telão sabe quem deu .ready e quem pausou.
+    const registro = `${urlBase(req)}/api/matchzy/registro/${tokenDoRegistro()}`;
+    return Response.json({ comando: `matchzy_loadmatch_url "${url}" "${CABECALHO_TOKEN}" "${tokenDaPartida(partida.id)}"; log on; logaddress_add_http "${registro}"` });
   });
 
 export const PATCH = (req: Request, ctx: Contexto) =>

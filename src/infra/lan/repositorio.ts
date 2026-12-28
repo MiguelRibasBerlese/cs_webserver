@@ -1,5 +1,5 @@
 import { Prisma, type PartidaLan } from "@prisma/client";
-import { esquemaEscolha, esquemaEstatisticas, esquemaRounds, esquemaTier, esquemaVeto } from "../../aplicacao/lan/esquemas";
+import { esquemaEscolha, esquemaEstatisticas, esquemaRounds, esquemaSala, esquemaTier, esquemaVeto } from "../../aplicacao/lan/esquemas";
 import type { PartidaCompleta } from "../../aplicacao/lan/visao";
 import type { Forca } from "../../dominio/lan/forca";
 import type { Escolha, JogadorLan, ModoEscolha, Veto } from "../../dominio/lan/tipos";
@@ -19,6 +19,7 @@ function montar(linha: PartidaLan): PartidaCompleta {
     veto: linha.veto === null ? null : esquemaVeto.parse(linha.veto),
     estatisticas: esquemaEstatisticas.parse(linha.estatisticas),
     rounds: esquemaRounds.parse(linha.rounds),
+    sala: esquemaSala.parse(linha.sala),
   };
 }
 
@@ -100,7 +101,7 @@ export async function alterarPartida(id: number, transformar: (p: PartidaComplet
       where: { id },
       data: {
         status: nova.status, mapa: nova.mapa, veto: jsonOuNulo(nova.veto), placarA: nova.placarA, placarB: nova.placarB,
-        escolha: json(nova.escolha), estatisticas: json(nova.estatisticas), rounds: json(nova.rounds),
+        escolha: json(nova.escolha), estatisticas: json(nova.estatisticas), rounds: json(nova.rounds), sala: json(nova.sala),
         encerradaEm: nova.status === "ENCERRADA" ? (linha.encerradaEm ?? new Date()) : null,
       },
     });

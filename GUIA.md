@@ -231,9 +231,17 @@ Desvios da especificação:
 
 `/lan/transmissao` roda no PC espectador e mostra na TV o vídeo do CS2 com placar e cartões. `/lan/transmissao/demo` simula tudo sem CS2 nem banco.
 
-- **Vídeo:** o navegador captura a janela do jogo (`getDisplayMedia`). Nada sobe para a internet.
+- **Vídeo:** o navegador captura a janela do jogo (`getDisplayMedia`), no tamanho dela, até 4K. A barra de controles mostra a resolução e os fps que chegam. Nada sobe para a internet.
 - **Som:** sai do CS2, no dispositivo escolhido no jogo. O `3664_transmissao.cfg` usa `snd_mute_losefocus 0`, porque o jogo se cala quando a página fica na frente.
-- **Câmera:** `spec_autodirector` não troca de jogador em servidor comum. `src/aplicacao/lan/camera.ts` escolhe quem mostrar, e o `3664-camera.bat` (porta 3665) aperta a tecla no CS2. Fica em um arquivo à parte: se o antivírus barrar, vídeo e dados continuam.
+- **Câmera:** `spec_autodirector` não troca de jogador em servidor comum. `src/aplicacao/lan/camera.ts` escolhe quem mostrar, e o `3664-camera.bat` (porta 3665) leva a ordem ao CS2. A nota soma inimigo perto e na mira (agora e um segundo à frente), tiro, dano, kill, plant, desarme e quem ficou sozinho no time. Fica em um arquivo à parte: se o antivírus barrar, vídeo e dados continuam.
+- **Sem mexer em janelas:** o `3664_transmissao.cfg` abre com `exec_async` um laço que lê o `3664_alvo.cfg` cinco vezes por segundo, e o programa
+  escreve ali `slot1` a `slot10`. Apertar a tecla exige pôr o CS2 na frente por um instante, e na LAN isso travou o vídeo. `caminho.ts` confere pelos dados
+  do jogo se a câmera obedeceu; se não, volta para a tecla e pede a F10, que religa o laço. **Falta conferir no CS2 de verdade.**
+- **Quem deu .ready e a pausa:** o MatchZy 0.8.15 não avisa nenhum dos dois. O comando do painel também liga o registro do servidor
+  (`log on; logaddress_add_http`), que chega em `/api/matchzy/registro/[token]`. `registro.ts` tira só `.ready`, saída, pausa e troca de mapa; o texto do chat
+  não é guardado. O endereço é sempre o mesmo, então colar o comando de novo não repete o envio. Na transmissão, a pausa vem do próprio CS2
+  (`paused`, `timeout_ct`, `timeout_t`), e o registro diz quem pediu. **Falta conferir no servidor da FireGames.**
+- **Visão de cima:** com o jogo calmo, `alto.ts` acha o ponto com mais jogadores e o programa escreve `spec_mode 4` e `spec_goto` no `3664_alto.cfg`, que a F9 executa. Desce no primeiro tiro ou confronto, e fica fora da Nuke e da Vertigo.
 - **Xray e rastros:** `spec_show_xray 1` no `.cfg` do espectador e `sv_grenade_trajectory_time_spectator` na configuração que o MatchZy baixa.
 - **Dados:** o CS2 envia o Game State Integration para `http://localhost:3664`, onde atende o `public/transmissao/3664-transmissao.bat`. O arquivo também grava os `.cfg` na pasta do jogo. O CS2 só manda os dados dos dez jogadores para quem está de espectador.
 - **Leitura:** `src/aplicacao/lan/gsi.ts` traduz o pacote e decide a cena. O telão continua cobrindo veto, aquecimento, intervalo e fim, e serve de reserva se o vídeo cair.
