@@ -36,6 +36,14 @@ export const esquemaRounds = z.array(
   }),
 );
 
+const esquemaLadoOuNulo = esquemaLado.nullable();
+/** Partidas gravadas antes deste campo têm a sala vazia. */
+export const esquemaSala = z.object({
+  prontos: z.array(esquemaSteamId).default([]),
+  pausa: z.object({ lado: esquemaLadoOuNulo }).nullable().default(null),
+  pedido: z.object({ lado: esquemaLado, em: z.number() }).nullable().default(null),
+});
+
 export const esquemaNovoJogador = z.object({
   perfil: z.string().trim().min(2).max(200),
   nickname: z.string().trim().max(32).optional(),

@@ -1,4 +1,5 @@
 "use client";
+import { CheckCircle } from "@phosphor-icons/react";
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
 import type { PartidaVisao } from "@/aplicacao/lan/estado";
 import type { JogadorLan, Lado } from "@/dominio/lan/tipos";
@@ -42,11 +43,14 @@ export function EscolhaAoVivo({ partida: p }: { partida: PartidaVisao }) {
 }
 
 /** O `layoutId` faz a ficha voar da lista de disponíveis para o time que escolheu. */
-function Ficha({ jogador: j, capitao = false }: { jogador: JogadorLan; capitao?: boolean }) {
+function Ficha({ jogador: j, capitao = false, pronto = false }: { jogador: JogadorLan; capitao?: boolean; pronto?: boolean }) {
   return (
-    <motion.li layoutId={`ficha-${j.steamId}`} className="ficha" initial={false} transition={{ duration: 0.8, ease: SUAVE }}>
+    <motion.li layoutId={`ficha-${j.steamId}`} className={`ficha ${pronto ? "pronto" : ""}`} initial={false} transition={{ duration: 0.8, ease: SUAVE }}>
       <Avatar jogador={j} className="avatar" /><span className="truncate">{j.nickname}</span>
       {capitao && <span className="capitao">capitão</span>}
+      <AnimatePresence>
+        {pronto && <motion.span className="check" initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }} transition={{ duration: 0.45, ease: SUAVE }}><CheckCircle weight="fill" aria-label="Pronto" /></motion.span>}
+      </AnimatePresence>
     </motion.li>
   );
 }
@@ -59,7 +63,7 @@ function Escalacao({ partida: p, lado, vagas, coberta = false }: { partida: Part
     <motion.section className={`escalacao lado-${lado} ${p.vez === lado ? "na-vez" : ""}`} initial={pronta ? { x: fora } : false} animate={{ x: coberta ? fora : "0%" }} transition={{ duration: 0.9, ease: SUAVE }}>
       <h2 className="titulo"><small>Time</small><span className="truncate">{semTime(nome)}</span>{pronta && <LadoCs partida={p} lado={lado} />}</h2>
       <ol>
-        {jogadores.map((j, i) => <Ficha key={j.steamId} jogador={j} capitao={i === 0 && p.modo === "CAPITAES"} />)}
+        {jogadores.map((j, i) => <Ficha key={j.steamId} jogador={j} capitao={i === 0 && p.modo === "CAPITAES"} pronto={p.prontos.includes(j.steamId)} />)}
         {Array.from({ length: Math.max(0, vagas - jogadores.length) }, (_, i) => <li key={`vaga-${i}`} aria-hidden className="ficha vaga" />)}
       </ol>
     </motion.section>
@@ -79,12 +83,14 @@ export function VetoAoVivo({ partida: p }: { partida: PartidaVisao }) {
 
 /** `coberta`: uma animação de tela cheia está por cima, então os times esperam ela sair para entrar. */
 export function TimesProntos({ partida: p, coberta }: { partida: PartidaVisao; coberta: boolean }) {
+  const faltam = p.A.jogadores.length + p.B.jogadores.length - p.prontos.length;
   return (
     <div className="prontos">
       <FotoMapa mapa={p.mapa} className="foto-pronta" />
       <div className="centro">
         <h1 className="titulo">{nomeMapa(p.mapa)}</h1>
-        <p>Entrem no servidor e digitem <strong>.ready</strong> no chat</p>
+        {faltam > 0 ? <p>Entrem no servidor e digitem <strong>.ready</strong> no chat</p> : <p className="todos-prontos">Todos prontos</p>}
+        {p.prontos.length > 0 && faltam > 0 && <p role="status" className="contagem">{faltam === 1 ? "Falta 1 jogador" : `Faltam ${faltam} jogadores`}</p>}
         {!p.ct && <p className="fora">A faca decide quem começa de CT</p>}
         {p.disponiveis.length > 0 && <p className="fora">De fora nesta: {p.disponiveis.map((j) => j.nickname).join(", ")}</p>}
       </div>

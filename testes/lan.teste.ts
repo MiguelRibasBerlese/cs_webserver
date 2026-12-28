@@ -14,6 +14,8 @@ import { confirmarRetorno, urlDeEntrada } from "../src/infra/lan/openid.ts";
 import { urlBase } from "../src/infra/lan/url.ts";
 import { ctAgora } from "../src/dominio/lan/lados.ts";
 import { banir, desfazerBan, iniciarVeto, ladoDoVeto, situacaoAntesDoJogo } from "../src/dominio/lan/veto.ts";
+import { aplicarFato, SALA_VAZIA } from "../src/dominio/lan/sala.ts";
+import { lerRegistro } from "../src/aplicacao/lan/registro.ts";
 import type { EstadoPartida, EstatisticaJogador } from "../src/dominio/lan/tipos.ts";
 
 const id = (n: number) => `765611980000000${String(n).padStart(2, "0")}`;
@@ -360,7 +362,7 @@ test("MVP do campeonato exige metade das partidas de quem mais jogou", () => {
 
 test("visão pública só mostra tags no fim e nunca leva level ou tier", () => {
   const escolha = sortear(lista(2), () => 0.5);
-  const base = { ...pronta, id: 1, modo: "SORTEIO" as const, mapa: "de_nuke", escolha, veto: null, placarA: 13, estatisticas: escolha.timeA.map((s) => ({ ...linha(0, "A", { kills: 9 }), steamId: s })) };
+  const base = { ...pronta, id: 1, modo: "SORTEIO" as const, mapa: "de_nuke", escolha, veto: null, sala: SALA_VAZIA, placarA: 13, estatisticas: escolha.timeA.map((s) => ({ ...linha(0, "A", { kills: 9 }), steamId: s })) };
   assert.equal(montarVisao({ ...base, status: "AO_VIVO" }).A.jogadores[0].tag, null);
   const fim = montarVisao({ ...base, status: "ENCERRADA" });
   assert.ok(fim.A.jogadores[0].tag && fim.mvp?.tag);
@@ -404,4 +406,45 @@ test("round traz o lado vencedor, e um evento sem ele continua valendo", () => {
   const evento = (winner?: object) => traduzirEvento({ event: "round_end", matchid: 1, team1: time, team2: time, winner })?.evento;
   const ladoDe = (winner?: object) => { const e = evento(winner); return e?.tipo === "ROUND" ? e.ladoVencedor : "erro"; };
   assert.deepEqual([ladoDe({ side: "3" }), ladoDe({ side: "2" }), ladoDe(), ladoDe({ side: null })], ["CT", "TR", undefined, undefined]);
+});
+
+/** SteamID64 de `id(n)` no formato do registro do CS2. */
+const curto = (n: number) => String(BigInt(id(n)) - BigInt("76561197960265728"));
+const fala = (n: number, texto: string, nome = `J${n}`) => `12/28/2026 - 21:35:38.123 - "${nome}<${n}><[U:1:${curto(n)}]><CT>" say "${texto}"`;
+const doServidor = (texto: string) => `12/28/2026 - 21:35:40.001 - ${texto}`;
+
+test("registro: .ready marca, .unready e sair desmarcam, e trocar o mapa zera", () => {
+  const escolha = sortear(lista(10), () => 0.42);
+  const viver = (...linhas: string[]) => lerRegistro(linhas.join("\n")).reduce((s, f) => aplicarFato(s, f, escolha, 0), SALA_VAZIA).prontos;
+  assert.deepEqual(viver(fala(1, ".ready"), fala(1, ".READY "), fala(2, "!r")), [id(1), id(2)]);
+  assert.deepEqual(viver(fala(1, ".ready"), fala(2, ".ready"), fala(1, ".unready")), [id(2)]);
+  assert.deepEqual(viver(fala(1, ".ready"), `12/28/2026 - 21:35:39.000 - "J1<1><[U:1:${curto(1)}]><CT>" disconnected (reason "NETWORK_DISCONNECT_DISCONNECT_BY_USER")`), []);
+  assert.deepEqual(viver(fala(1, ".ready"), doServidor('Loading map "de_mirage"')), []);
+  assert.equal(viver(fala(1, ".forceready")).length, 5);
+  assert.deepEqual(viver(fala(50, ".ready"), fala(1, "bora .ready"), fala(1, "ready")), []);
+});
+
+test("registro: a pausa sabe quem pediu, e um pedido velho não conta", () => {
+  const escolha = sortear(lista(10), () => 0.42);
+  const lado = escolha.timeA.includes(id(3)) ? "A" : "B";
+  const fatos = lerRegistro([fala(3, ".pause"), doServidor("Match pause is enabled - mp_pause_match")].join("\r\n"));
+  const aplicar = (tempos: number[]) => fatos.reduce((s, f, i) => aplicarFato(s, f, escolha, tempos[i]), SALA_VAZIA);
+  assert.deepEqual(aplicar([0, 500]).pausa, { lado });
+  assert.deepEqual(aplicar([0, 60_000]).pausa, { lado: null });
+  const [fim] = lerRegistro(doServidor("Match pause is disabled - mp_unpause_match"));
+  assert.equal(aplicarFato(aplicar([0, 500]), fim, escolha, 900).pausa, null);
+});
+
+test("registro: apelido ou chat não se passam pelo servidor", () => {
+  assert.deepEqual(lerRegistro(fala(1, "Match pause is enabled - mp_pause_match")), []);
+  assert.deepEqual(lerRegistro(doServidor(`"- Match pause is enabled<1><[U:1:${curto(1)}]><CT>" purchased "ak47"`)), []);
+});
+
+test("visão pública só mostra prontos antes do jogo e pausa durante o jogo", () => {
+  const escolha = sortear(lista(10), () => 0.42);
+  const sala = { prontos: [id(1), id(50)], pausa: { lado: "A" as const }, pedido: null };
+  const base = { ...pronta, id: 1, modo: "SORTEIO" as const, mapa: "de_nuke", escolha, veto: null, sala };
+  assert.deepEqual([montarVisao(base).prontos, montarVisao(base).pausa], [[id(1)], null]);
+  const vivo = montarVisao({ ...base, status: "AO_VIVO" });
+  assert.deepEqual([vivo.prontos, vivo.pausa], [[], { lado: "A" }]);
 });

@@ -26,7 +26,7 @@ const AVISOS: Record<SituacaoDaPonte, string> = {
 };
 
 const CAMERA: Record<SituacaoDaCamera, string> = {
-  ESPERANDO: "Câmera automática", FILMANDO: "Câmera automática", SEM_FOCO: "Câmera parada: clique no CS2", FECHADA: "Câmera: abra o 3664-camera",
+  ESPERANDO: "Câmera automática", FILMANDO: "Câmera automática", SEM_FOCO: "Câmera parada: abra o CS2", FECHADA: "Câmera: abra o 3664-camera",
 };
 
 export function Transmissao({ inicial }: { inicial: EstadoLan }) {
@@ -117,11 +117,11 @@ function Preparo({ ponte, erro, capturar }: { ponte: SituacaoDaPonte; erro: stri
         <Passo numero={2} titulo="Entrar como espectador">
           <p>No CS2, em Vídeo, use Tela cheia em janela. Entre no servidor com a conta espectadora e digite no console:</p>
           <p><code className="rounded-componente bg-base px-3 py-2 text-lg font-bold text-primary select-all">exec 3664_transmissao</code></p>
-          <p>Para a câmera trocar de jogador sozinha, baixe e abra também este programa. Ele aperta as teclas de 1 a 0 e a F9 no CS2, só com o jogo na frente. A F9 sobe a câmera para ver o mapa de cima. Se você apertar uma tecla, ele espera 10 segundos.</p>
+          <p>Para a câmera trocar de jogador sozinha, baixe e abra também este programa. O CS2 pode ficar atrás de outras janelas, mas não minimizado. Se você apertar uma tecla de 1 a 0, a câmera espera 10 segundos.</p>
           <a href="/transmissao/3664-camera.bat" download className="botao"><DownloadSimple size={22} weight="bold" aria-hidden />Baixar a câmera automática</a>
         </Passo>
         <Passo numero={3} titulo="Mostrar na TV">
-          <p>Com a TV como segunda tela, arraste esta janela para ela. Clique no botão, escolha a janela do Counter-Strike 2, aperte F para tela cheia e clique no CS2, para ele ficar na frente no outro monitor.</p>
+          <p>Com a TV como segunda tela, arraste esta janela para ela. Clique no botão, escolha a janela do Counter-Strike 2, e aperte F para tela cheia.</p>
           <p>A imagem na TV tem a qualidade do CS2 deste computador. Use a resolução da TV e confira o número em Vídeo, no rodapé: perto de 60 fps está bom.</p>
           <p>O som sai do próprio CS2. Para ouvir na TV, escolha a TV como dispositivo de áudio nas configurações do jogo.</p>
           <button type="button" onClick={capturar} className="botao-principal"><MonitorPlay size={24} weight="bold" aria-hidden />Escolher a janela do jogo</button>

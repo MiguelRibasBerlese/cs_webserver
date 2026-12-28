@@ -3,6 +3,7 @@ import { distribuirTags, levantarDestaques, type Destaque, type Tag } from "../.
 import { disponiveis, ladoDaVez, nomeDoTime, ordemDeEntrada } from "../../dominio/lan/times.ts";
 import { ctAgora } from "../../dominio/lan/lados.ts";
 import { ladoDoBan, ladoDoVeto } from "../../dominio/lan/veto.ts";
+import type { Sala } from "../../dominio/lan/sala";
 import type { Escolha, EstadoPartida, JogadorLan, Lado, ModoEscolha, RoundJogado, StatusPartida, Veto } from "../../dominio/lan/tipos";
 
 export interface PartidaCompleta extends EstadoPartida {
@@ -11,6 +12,7 @@ export interface PartidaCompleta extends EstadoPartida {
   mapa: string;
   escolha: Escolha;
   veto: Veto | null;
+  sala: Sala;
 }
 
 export interface LinhaPlacar extends JogadorLan {
@@ -30,6 +32,9 @@ export interface PartidaVisao {
   /** MVP desta partida. O do campeonato fica em `mvpCampeonato`. */
   mvp: (LinhaPlacar & { lado: Lado }) | null;
   destaques: Destaque[];
+  /** Quem já deu .ready. Fica vazio se o servidor não envia o registro. */
+  prontos: string[];
+  pausa: { lado: Lado | null } | null;
 }
 export interface EstadoLan { partida: PartidaVisao | null; ranking: LinhaRanking[]; mvpCampeonato: LinhaRanking | null }
 export interface EstatisticasLan { ranking: LinhaRanking[]; mvpCampeonato: LinhaRanking | null; partidas: PartidaVisao[] }
@@ -67,6 +72,8 @@ export function montarVisao(p: PartidaCompleta): PartidaVisao {
         return { mapa, banidoPor: ordem < 0 ? null : ladoDoBan(ordem) };
       }),
     },
+    prontos: p.status === "PRONTA" ? p.sala.prontos.filter((id) => escolha.timeA.includes(id) || escolha.timeB.includes(id)) : [],
+    pausa: p.status === "AO_VIVO" ? p.sala.pausa : null,
     mvp: mvp && { ...linha(mvp.steamId), lado: mvp.lado },
     destaques: encerrada ? levantarDestaques(p, { A: A.nome, B: B.nome, jogador: (id) => linha(id).nickname }) : [],
   };

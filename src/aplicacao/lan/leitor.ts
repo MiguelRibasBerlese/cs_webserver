@@ -1,4 +1,4 @@
-import { lerGsi, type JogadorEmJogo, type JogoAoVivo } from "./gsi.ts";
+import { lerGsi, type Equipe, type JogadorEmJogo, type JogoAoVivo } from "./gsi.ts";
 
 const COM_KIT = 5;
 const SEM_KIT = 10;
@@ -19,7 +19,15 @@ export interface BombaAoVivo {
   chance: "DA_TEMPO" | "SO_COM_KIT" | "NAO_DA";
   desarme: { quem: JogadorEmJogo | null; kit: boolean; restante: number; daTempo: boolean } | null;
 }
-export interface JogoNaTela extends JogoAoVivo { bomba: BombaAoVivo | null; mostrarEstatisticas: boolean }
+/** `equipe` e `segundos` só existem no tempo tático: na pausa comum o CS2 não diz quem pediu nem quando acaba. */
+export interface PausaDoJogo { equipe: Equipe | null; segundos: number | null }
+export interface JogoNaTela extends JogoAoVivo { bomba: BombaAoVivo | null; mostrarEstatisticas: boolean; pausa: PausaDoJogo | null }
+
+function lerParada({ momento, relogio: { fase, segundos } }: JogoAoVivo): PausaDoJogo | null {
+  if (momento === "FIM") return null;
+  if (fase === "paused") return { equipe: null, segundos: null };
+  return /^timeout_/.test(fase) ? { equipe: fase === "timeout_ct" ? "CT" : "TR", segundos } : null;
+}
 
 /**
  * Lê os pacotes em sequência. Durante o desarme o CS2 troca a contagem da bomba pela do desarme,
@@ -72,6 +80,6 @@ export function criarLeitor() {
   return (bruto: unknown, agora: number): JogoNaTela | null => {
     const jogo = lerGsi(bruto);
     if (!jogo) { explodeEm = desarme = roundAcabouEm = null; return null; }
-    return { ...jogo, bomba: lerBomba(jogo, agora), mostrarEstatisticas: lerPausa(jogo, agora) };
+    return { ...jogo, bomba: lerBomba(jogo, agora), mostrarEstatisticas: lerPausa(jogo, agora), pausa: lerParada(jogo) };
   };
 }

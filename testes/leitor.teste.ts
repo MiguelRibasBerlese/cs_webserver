@@ -50,3 +50,11 @@ test("estatísticas não aparecem antes do primeiro round, e ficam durante a pau
   assert.equal(ler(pacote({ fase: "freezetime", faltam: 12, round: "freezetime", placar: [0, 0] }), 0)?.mostrarEstatisticas, false);
   assert.equal(ler(pacote({ fase: "timeout_ct", faltam: 25, round: "freezetime" }), 0)?.mostrarEstatisticas, true);
 });
+
+test("pausa e tempo tático abrem a tela de pausa; round normal não", () => {
+  const ler = criarLeitor();
+  assert.equal(ler(pacote({ fase: "freezetime", faltam: 10, round: "freezetime" }), 0)?.pausa, null);
+  assert.deepEqual(ler(pacote({ fase: "paused", faltam: 0, round: "freezetime" }), 100)?.pausa, { equipe: null, segundos: null });
+  assert.deepEqual(ler(pacote({ fase: "timeout_t", faltam: 28, round: "freezetime" }), 200)?.pausa, { equipe: "TR", segundos: 28 });
+  assert.equal(ler(pacote({ fase: "live", faltam: 100 }), 300)?.pausa, null);
+});

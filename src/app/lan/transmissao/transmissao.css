@@ -114,6 +114,9 @@
 .estatisticas tbody th > span { display: flex; min-width: 0; align-items: center; gap: calc(20 * var(--u)); }
 .estatisticas .foto { width: calc(122 * var(--u)); }
 .estatisticas .nick { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.telao .tela-pausa .estatisticas { inset: calc(370 * var(--u)) calc(40 * var(--u)) auto; }
+.tela-pausa .estatisticas tbody tr > * { height: calc(112 * var(--u)); }
+.tela-pausa .estatisticas .foto { width: calc(110 * var(--u)); }
 
 /* Entrada: os dois times se chocam em diagonal e abrem para o vídeo. */
 .telao.entrada { position: fixed; inset: 0; z-index: 30; pointer-events: none; }

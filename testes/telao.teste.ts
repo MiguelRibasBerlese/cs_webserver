@@ -6,7 +6,7 @@ import type { Lado, ModoEscolha, StatusPartida } from "../src/dominio/lan/tipos.
 
 const jogador = (steamId: string, kills: number) => ({ steamId, nickname: steamId, avatarUrl: null, kills, deaths: 0, assists: 0, adr: 0, hs: 0, mvpsRound: 0, nota: 0, tag: null });
 const partida = (a: number, b: number, extra: { status?: StatusPartida; id?: number; modo?: ModoEscolha; killsA?: number; killsB?: number; rounds?: string; ct?: Lado } = {}): PartidaVisao => ({
-  id: extra.id ?? 1, status: extra.status ?? "AO_VIVO", modo: extra.modo ?? "SORTEIO", mapa: "de_mirage", vez: null, disponiveis: [], veto: null, ct: extra.ct ?? null, mvp: null, ordem: [], destaques: [],
+  id: extra.id ?? 1, status: extra.status ?? "AO_VIVO", modo: extra.modo ?? "SORTEIO", mapa: "de_mirage", vez: null, disponiveis: [], veto: null, ct: extra.ct ?? null, mvp: null, ordem: [], destaques: [], prontos: [], pausa: null,
   A: { nome: "Time A", placar: a, jogadores: [jogador("a", extra.killsA ?? 0)] },
   B: { nome: "Time B", placar: b, jogadores: [jogador("b", extra.killsB ?? 0)] },
   rounds: [...(extra.rounds ?? "")].map((v, i) => ({ numero: i + 1, vencedor: v as Lado })),

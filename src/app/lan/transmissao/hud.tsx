@@ -5,6 +5,7 @@ import type { PartidaVisao } from "@/aplicacao/lan/estado";
 import type { ArmaEmJogo, EquipeEmJogo, JogadorEmJogo } from "@/aplicacao/lan/gsi";
 import type { JogoNaTela } from "@/aplicacao/lan/leitor";
 import { Digitos, Marca, semTime, SUAVE } from "../componentes";
+import { TelaDePausa } from "../telao/pausa";
 import { BarraDaBomba } from "./bomba";
 import { Estatisticas } from "./estatisticas";
 import { Arma, Foto, nomeDaEquipe, pessoa } from "./pecas";
@@ -114,11 +115,15 @@ export function Hud({ jogo, partida, comEstatisticas }: { jogo: JogoNaTela; part
   const compra = jogo.relogio.fase === "freezetime";
   const observado = jogo.observado?.steamId;
   const vencedora = jogo.vitoria && [jogo.esquerda, jogo.direita].find((e) => e.equipe === jogo.vitoria?.equipe);
+  // O CS2 avisa a pausa; o registro do servidor diz quem pediu, e cobre se o aviso não vier.
+  const pausa = jogo.pausa ?? (partida?.pausa && compra ? { equipe: null, segundos: null } : null);
+  const pediu = pausa?.equipe ? nomeDaEquipe(jogo.esquerda.equipe === pausa.equipe ? jogo.esquerda : jogo.direita, partida) : partida?.pausa?.lado ? semTime(partida[partida.pausa.lado].nome) : null;
+  const naPausa = (e: EquipeEmJogo) => ({ nome: nomeDaEquipe(e, partida), placar: e.placar, classe: `equipe-${e.equipe}` });
   return (
     <div className={`hud ${comEstatisticas ? "recolhido" : ""}`}>
       <Topo jogo={jogo} partida={partida} />
       {jogo.bomba && <BarraDaBomba bomba={jogo.bomba} partida={partida} />}
-      <AnimatePresence>{comEstatisticas && <Estatisticas key="estatisticas" jogo={jogo} partida={partida} />}</AnimatePresence>
+      <AnimatePresence>{comEstatisticas && !pausa && <Estatisticas key="estatisticas" jogo={jogo} partida={partida} />}</AnimatePresence>
       <AnimatePresence>
         {vencedora && (
           <motion.div key={jogo.round} className={`fim-do-round equipe-${vencedora.equipe}`} initial={{ opacity: 0, y: -30 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.45, ease: SUAVE }}>
@@ -130,6 +135,9 @@ export function Hud({ jogo, partida, comEstatisticas }: { jogo: JogoNaTela; part
       <Coluna equipe={jogo.esquerda} partida={partida} lugar="esquerda" observado={observado} compra={compra} />
       <Coluna equipe={jogo.direita} partida={partida} lugar="direita" observado={observado} compra={compra} />
       {jogo.observado && <Observado jogador={jogo.observado} partida={partida} />}
+      <AnimatePresence>
+        {pausa && <TelaDePausa key="pausa" esquerda={naPausa(jogo.esquerda)} direita={naPausa(jogo.direita)} quem={pediu} segundos={pausa.segundos}><Estatisticas jogo={jogo} partida={partida} /></TelaDePausa>}
+      </AnimatePresence>
     </div>
   );
 }

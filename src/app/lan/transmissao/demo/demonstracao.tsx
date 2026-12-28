@@ -42,6 +42,7 @@ export function DemonstracaoDaTransmissao() {
   // `?segundo=30` abre a simulação naquele ponto da partida.
   const [comeco, setComeco] = useState<{ segundo: number | null }>({ segundo: null });
   const [jogo, setJogo] = useState<JogoNaTela | null>(null);
+  const [pausado, setPausado] = useState(false);
 
   useEffect(() => {
     const buscar = async () => {
@@ -66,12 +67,14 @@ export function DemonstracaoDaTransmissao() {
     return () => clearInterval(id);
   }, [comeco, aoVivo]);
 
-  const estado = jogo ? aoVivo : pronta;
+  const estado = jogo ? pausado ? { ...aoVivo, partida: { ...aoVivo.partida!, pausa: { lado: "A" as const } } } : aoVivo : pronta;
   return (
     <Palco
-      estado={estado} jogo={jogo}
+      estado={estado} jogo={jogo && pausado ? { ...jogo, pausa: { equipe: null, segundos: null } } : jogo}
       filme={<><FotoMapa mapa={estado.partida!.mapa} className="filme" /><p className="selo">Simulação: aqui entra o vídeo do jogo</p></>}
-      extra={ATALHOS.map(([nome, segundo]) => <button key={nome} type="button" onClick={(e) => { setComeco({ segundo }); e.currentTarget.blur(); }} className="min-h-11 cursor-pointer rounded-componente px-3 font-semibold whitespace-nowrap hover:bg-white/15">{nome}</button>)}
+      extra={<>{ATALHOS.map(([nome, segundo]) => <button key={nome} type="button" onClick={(e) => { setComeco({ segundo }); e.currentTarget.blur(); }} className="min-h-11 cursor-pointer rounded-componente px-3 font-semibold whitespace-nowrap hover:bg-white/15">{nome}</button>)}
+        <button type="button" aria-pressed={pausado} onClick={(e) => { setPausado((x) => !x); e.currentTarget.blur(); }} className="min-h-11 cursor-pointer rounded-componente px-3 font-semibold whitespace-nowrap hover:bg-white/15 aria-pressed:bg-laranja aria-pressed:text-(--color-base)">Ver a pausa</button>
+      </>}
     />
   );
 }

@@ -107,6 +107,26 @@
 .telao .escalacao h2 .lado-cs { flex-shrink: 0; margin-left: auto; font-size: 0.8em; }
 .telao .prontos .escalacao h2 { display: flex; align-items: baseline; gap: calc(18 * var(--u)); font-size: calc(80 * var(--u)); }
 
+/* Quem já deu .ready */
+.telao .ficha .check { display: grid; flex-shrink: 0; margin-left: auto; color: #57c84d; font-size: calc(64 * var(--u)); }
+.telao .ficha .capitao + .check { margin-left: 0; }
+.telao .prontos .contagem { color: var(--color-laranja); font-size: calc(48 * var(--u)); font-weight: 800; }
+.telao .prontos .todos-prontos { color: #7ddc74; font-size: calc(80 * var(--u)); font-weight: 800; }
+
+/* Jogo pausado: cobre o placar no telão e o vídeo na transmissão. */
+.hud .tela-pausa { --u: min(calc(100vw / 1920), calc(100dvh / 1080)); }
+.telao .tela-pausa { position: absolute; inset: 0; z-index: 6; overflow: hidden; background: var(--color-base); }
+.tela-pausa header { display: grid; height: calc(330 * var(--u)); grid-template-columns: 1fr calc(900 * var(--u)) 1fr; align-items: stretch; margin-bottom: calc(40 * var(--u)); }
+.tela-pausa .time-pausa { display: flex; min-width: 0; flex-direction: column; justify-content: center; padding-inline: calc(48 * var(--u)); background: var(--equipe-viva, var(--cor)); font-stretch: 75%; font-weight: 800; }
+.tela-pausa .time-pausa.lado-A, .tela-pausa .time-pausa.lado-B { color: var(--color-base); }
+.tela-pausa .time-pausa.direita { text-align: right; }
+.tela-pausa .time-pausa span { overflow: hidden; font-size: calc(64 * var(--u)); line-height: 1.15; text-overflow: ellipsis; white-space: nowrap; }
+.tela-pausa .time-pausa strong { font-size: calc(200 * var(--u)); font-variant-numeric: tabular-nums; line-height: 0.95; }
+.aviso-pausa { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(12 * var(--u)); text-align: center; }
+.aviso-pausa h2 { color: var(--color-laranja); font-size: calc(140 * var(--u)); line-height: 1; white-space: nowrap; }
+.aviso-pausa p { display: flex; min-height: calc(72 * var(--u)); align-items: baseline; justify-content: center; gap: 0.35em; font-size: calc(46 * var(--u)); font-weight: 600; }
+.aviso-pausa .falta { margin-left: calc(24 * var(--u)); font-size: calc(72 * var(--u)); font-variant-numeric: tabular-nums; line-height: 1; }
+
 /* Espera */
 .telao .espera { display: grid; height: 100%; grid-template-columns: 2.1fr 1fr; align-items: center; gap: calc(80 * var(--u)); padding: calc(80 * var(--u)); }
 .telao .espera .chamada { display: flex; align-items: center; gap: calc(90 * var(--u)); }
@@ -295,6 +315,8 @@
   .telao .prontos .ficha > .truncate { max-width: 100%; line-height: 1.05; text-align: center; white-space: normal; overflow-wrap: anywhere; }
   .telao .prontos .ficha .avatar { width: calc(110 * var(--u)); height: calc(110 * var(--u)); }
   .telao .prontos .capitao { margin: 0; }
+  .telao .prontos .ficha { position: relative; }
+  .telao .prontos .ficha .check { position: absolute; top: calc(8 * var(--u)); right: calc(8 * var(--u)); margin: 0; font-size: calc(72 * var(--u)); }
 }
 
 .troca-de-lados { position: relative; display: grid; width: 100%; grid-template-columns: 1fr 1fr; }
@@ -336,6 +358,10 @@
   .telao .escalacao h2 { font-size: calc(66 * var(--u)); }
   .telao .ficha { font-size: calc(36 * var(--u)); }
   .telao .ficha .avatar { width: calc(64 * var(--u)); height: calc(64 * var(--u)); }
+  .telao .tela-pausa { overflow-y: auto; }
+  .tela-pausa header { height: auto; grid-template-columns: 1fr 1fr; }
+  .tela-pausa .aviso-pausa { grid-column: 1 / -1; order: -1; padding-block: calc(50 * var(--u)); }
+  .tela-pausa .time-pausa { padding: calc(24 * var(--u)) calc(30 * var(--u)); }
   .telao .prontos { min-height: 100dvh; grid-template-rows: 1fr auto; align-content: stretch; }
   .telao .prontos .centro { min-height: calc(700 * var(--u)); }
   .telao .prontos h1 { font-size: calc(210 * var(--u)); }
