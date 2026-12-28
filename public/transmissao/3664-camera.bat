@@ -7,9 +7,10 @@ pause
 exit /b
 #INICIO#
 # Aperta no CS2 a tecla do jogador que a pagina de transmissao escolheu, como faria quem filma.
-# So aperta de 0 a 9 e F9, e so no CS2. Com outra janela na frente, passa o teclado ao CS2 por um instante e devolve.
-# A F9 executa o 3664_alto.cfg, o unico arquivo
-# que ele escreve, com a posicao da visao de cima. Sem acentos de proposito.
+# Primeiro escreve a ordem no 3664_alvo.cfg, que o proprio CS2 le cinco vezes por segundo: nenhuma janela se mexe.
+# Se o CS2 nao obedece, a pagina pede a tecla. So aperta de 0 a 9, F9 e F10, e so no CS2. Com outra janela na frente,
+# passa o teclado ao CS2 por um instante e devolve. A F9 executa o 3664_alto.cfg (visao de cima) e a F10 religa a leitura.
+# So escreve esses dois arquivos. Sem acentos de proposito.
 $ErrorActionPreference = 'Stop'
 $porta = 3665
 $origens = '^(https://cs-webserver[a-z0-9-]*\.vercel\.app|http://localhost:\d+)$'
@@ -81,6 +82,14 @@ function Apertar([int]$tecla, [int]$codigo) {
   [Lan.Janela]::keybd_event($tecla, $codigo, 2, [UIntPtr]::Zero)
 }
 
+# O jogo pode estar lendo o arquivo neste instante.
+function Escrever([string]$nome, [string]$texto) {
+  for ($i = 0; $i -lt 10; $i++) {
+    try { [IO.File]::WriteAllText((Join-Path $pasta $nome), $texto); return $true } catch { Start-Sleep -Milliseconds 15 }
+  }
+  return $false
+}
+
 function Achar-PastaCfg {
   if ($env:CFG_3664) { return $env:CFG_3664 }
   $steam = (Get-ItemProperty 'HKCU:\Software\Valve\Steam' -ErrorAction SilentlyContinue).SteamPath
@@ -127,12 +136,17 @@ Write-Host '  Para filmar na mao, use as teclas de 1 a 0: a camera espera 10 seg
 Write-Host '  Para desligar, feche esta janela.'
 
 $pasta = Achar-PastaCfg
-if (-not $pasta) { Write-Host '  [!] Nao achei a pasta do CS2. A camera so vai trocar de jogador, sem a visao de cima.' -ForegroundColor Yellow }
+if (-not $pasta) { Write-Host '  [!] Nao achei a pasta do CS2. A camera so vai trocar de jogador, sem a visao de cima, e o video pode travar nas trocas.' -ForegroundColor Yellow }
 
 try {
+  $limparEm = $null
+  if ($pasta) { [void](Escrever '3664_alvo.cfg' '') }
   $tarefa = $ouvinte.GetContextAsync()
   while ($ouvinte.IsListening) {
-    if (-not $tarefa.Wait(1000)) { continue }
+    $chegou = $tarefa.Wait($(if ($limparEm) { 50 } else { 1000 }))
+    # A ordem vale por meio segundo. Depois disso, quem filma manda na camera.
+    if ($limparEm -and [DateTime]::UtcNow -ge $limparEm) { if (Escrever '3664_alvo.cfg' '') { $limparEm = $null } }
+    if (-not $chegou) { continue }
     $contexto = $tarefa.Result
     $tarefa = $ouvinte.GetContextAsync()
     try {
@@ -141,14 +155,26 @@ try {
       # So a pagina da transmissao pode mexer no teclado.
       if (-not $origem -or $origem -notmatch $origens) { Responder $contexto 403 ''; continue }
       if ($pedido.HttpMethod -eq 'OPTIONS') { Responder $contexto 204 ''; continue }
-      if ($pedido.HttpMethod -ne 'POST' -or $pedido.Url.AbsolutePath -notmatch '^/(tecla/[0-9]|alto(/-?[0-9]{1,5}){5})$') { Responder $contexto 404 ''; continue }
+      if ($pedido.HttpMethod -ne 'POST' -or $pedido.Url.AbsolutePath -notmatch '^/(religar|(arquivo/)?(tecla/[0-9]|alto(/-?[0-9]{1,5}){5}))$') { Responder $contexto 404 ''; continue }
       $partes = $pedido.Url.AbsolutePath.Trim('/').Split('/')
-      if ($partes[0] -eq 'tecla') {
+      $porArquivo = $partes[0] -eq 'arquivo'
+      if ($porArquivo) {
+        if (-not $pasta) { Responder $contexto 404 ''; continue }
+        $partes = @($partes[1..($partes.Length - 1)])
+        $ordem = if ($partes[0] -eq 'alto') { "spec_mode 4`nspec_goto $($partes[1..5] -join ' ')`n" } else { "slot$(if ($partes[1] -eq '0') { 10 } else { $partes[1] })`n" }
+        # Minimizado, o CS2 nao desenha e o video para. Ele volta a abrir, atras das outras janelas.
+        $cs2 = Achar-JanelaCs2
+        if ($cs2 -ne [IntPtr]::Zero -and [Lan.Janela]::IsIconic($cs2)) { [void][Lan.Janela]::ShowWindow($cs2, 4) }
+        $foi = $cs2 -ne [IntPtr]::Zero -and (Escrever '3664_alvo.cfg' $ordem)
+        $limparEm = [DateTime]::UtcNow.AddMilliseconds(500)
+      } elseif ($partes[0] -eq 'religar') {
+        $foi = Apertar-NoCs2 121 68
+      } elseif ($partes[0] -eq 'tecla') {
         $numero = [int]$partes[1]
         $codigo = if ($numero -eq 0) { 11 } else { $numero + 1 }
         $foi = Apertar-NoCs2 (48 + $numero) $codigo
       } elseif ($pasta) {
-        [IO.File]::WriteAllText((Join-Path $pasta '3664_alto.cfg'), "spec_mode 4`nspec_goto $($partes[1..5] -join ' ')`n")
+        [void](Escrever '3664_alto.cfg' "spec_mode 4`nspec_goto $($partes[1..5] -join ' ')`n")
         $foi = Apertar-NoCs2 120 67
       } else { $foi = $true }
       Responder $contexto 200 $(if ($foi) { 'ok' } else { 'sem-foco' })

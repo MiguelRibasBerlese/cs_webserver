@@ -7,7 +7,7 @@ pause
 exit /b
 #INICIO#
 # Liga os dados do CS2 a pagina de transmissao. So atende este computador (localhost), nao precisa de administrador
-# e escreve apenas quatro arquivos .cfg na pasta do CS2. Sem acentos de proposito: o console antigo do Windows os estraga.
+# e escreve apenas sete arquivos .cfg na pasta do CS2. Sem acentos de proposito: o console antigo do Windows os estraga.
 $ErrorActionPreference = 'Stop'
 $porta = 3664
 $pagina = 'https://cs-webserver.vercel.app/lan/transmissao'
@@ -48,6 +48,8 @@ cl_drawhud_force_radar 1
 engine_no_focus_sleep 0
 snd_mute_losefocus 0
 bind "F9" "exec 3664_alto"
+bind "F10" "exec_async 3664_laco"
+exec_async 3664_laco
 echo "3664: visual da transmissao ligado"
 "@
 $cfgNormal = @"
@@ -56,8 +58,14 @@ cl_draw_only_deathnotices 0
 cl_drawhud_force_radar 0
 snd_mute_losefocus 1
 unbind "F9"
+unbind "F10"
 echo "3664: HUD do jogo de volta"
 "@
+
+# O CS2 le o 3664_alvo.cfg cinco vezes por segundo, por doze horas. E por ele que a camera troca de jogador sem mexer em janelas.
+# O laco abre um bloco de cinco minutos por vez, porque um arquivo so para tudo teria centenas de milhares de linhas.
+$cfgBloco = "exec 3664_alvo`nsleep 200`n" * 1500
+$cfgLaco = "exec_async 3664_bloco`nsleep 300000`n" * 144
 
 function Achar-PastaCfg {
   if ($env:CFG_3664) { return $env:CFG_3664 }
@@ -106,7 +114,7 @@ try { $ouvinte.Start() } catch {
 try {
   $pasta = Achar-PastaCfg
   if ($pasta) {
-    $arquivos = @{ 'gamestate_integration_3664.cfg' = $cfgDados; '3664_transmissao.cfg' = $cfgCamera; '3664_normal.cfg' = $cfgNormal; '3664_alto.cfg' = '// O 3664-camera.bat escreve aqui a posicao da visao de cima.' }
+    $arquivos = @{ 'gamestate_integration_3664.cfg' = $cfgDados; '3664_transmissao.cfg' = $cfgCamera; '3664_normal.cfg' = $cfgNormal; '3664_alto.cfg' = '// O 3664-camera.bat escreve aqui a posicao da visao de cima.'; '3664_alvo.cfg' = ''; '3664_bloco.cfg' = $cfgBloco; '3664_laco.cfg' = $cfgLaco }
     foreach ($nome in $arquivos.Keys) { [IO.File]::WriteAllText((Join-Path $pasta $nome), $arquivos[$nome], (New-Object Text.UTF8Encoding $false)) }
     Write-Host "  [ok] CS2 preparado em $pasta" -ForegroundColor Green
   } else {
