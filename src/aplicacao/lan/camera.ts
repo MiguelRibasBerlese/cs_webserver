@@ -1,3 +1,4 @@
+import { daParaVerDeCima, enquadrarDeCima, type Alto } from "./alto.ts";
 import type { JogadorEmJogo } from "./gsi.ts";
 import type { JogoNaTela } from "./leitor.ts";
 
@@ -24,6 +25,13 @@ const PREVISAO_S = 1;
 /** Mais rápido que isso não é corrida: é o começo do round ou um pacote perdido. */
 const VELOCIDADE_MAXIMA = 400;
 const TIRO_MS = 1500;
+/** Visão de cima: só com o jogo parado, e desce no primeiro sinal de confronto. */
+const NO_ALTO_MS = 7000;
+const ENTRE_ALTOS_MS = 15000;
+const CALMA_MS = 3000;
+/** O CS2 não subiu: falta o comando no console ou o programa é antigo. */
+const ALTO_FALHOU_MS = 60000;
+const CONFRONTO_PROXIMO = 40;
 const ANDAR = 220;
 
 type Vetor = [number, number, number];
@@ -61,23 +69,32 @@ function confronto(j: JogadorEmJogo, inimigos: JogadorEmJogo[]): number {
 }
 
 /**
- * Escolhe quem a câmera mostra e devolve a tecla do jogador só quando é hora de apertar.
+ * Escolhe o que a câmera mostra. Só quando é hora de mudar, devolve a tecla do jogador ou o lugar da visão de cima.
  * O diretor do CS2 (`spec_autodirector`) não troca de jogador em servidor comum.
  */
 export function criarCamera() {
   let alvo: { steamId: string; desde: number; apertadaEm: number; chegou: boolean } | null = null;
   let morreuEm: number | null = null;
   let pausadaAte = 0;
+  let noAltoDesde: number | null = null;
+  let proximoAlto = 0;
+  let focoAntesDoAlto: string | null = null;
   const visto = new Map<string, Memoria>();
 
-  return (jogo: JogoNaTela | null | undefined, agora: number): number | null => {
-    if (!jogo || jogo.fase !== "live") { alvo = null; visto.clear(); return null; }
+  return (jogo: JogoNaTela | null | undefined, agora: number, comAlto = false): number | Alto | null => {
+    if (!jogo || jogo.fase !== "live") { alvo = null; noAltoDesde = null; visto.clear(); return null; }
     const todos = [...jogo.esquerda.jogadores, ...jogo.direita.jogadores];
     for (const j of todos) visto.set(j.steamId, lembrar(j, visto.get(j.steamId), agora));
     const vivos = todos.filter((j) => j.vida > 0 && j.tecla !== null);
     if (jogo.momento === "FIM" || !vivos.length) return null;
 
     const emFoco = jogo.observado?.steamId ?? null;
+    if (noAltoDesde !== null && emFoco && agora - noAltoDesde > NOVA_TENTATIVA_MS) {
+      noAltoDesde = null;
+      alvo = { steamId: emFoco, desde: agora, apertadaEm: agora, chegou: true };
+      if (emFoco === focoAntesDoAlto) proximoAlto = agora + ALTO_FALHOU_MS;
+      else pausadaAte = agora + PAUSA_MANUAL_MS;
+    }
     const alvoVivo = alvo && vivos.some((j) => j.steamId === alvo?.steamId);
     if (alvo && emFoco === alvo.steamId) alvo.chegou = true;
     // O foco saiu de um alvo vivo sem a câmera pedir: foi alguém no teclado.
@@ -107,9 +124,22 @@ export function criarCamera() {
     };
     const mostrar = (j: JogadorEmJogo) => {
       morreuEm = null;
+      noAltoDesde = null;
       alvo = { steamId: j.steamId, desde: agora, apertadaEm: agora, chegou: false };
       return j.tecla;
     };
+
+    const perigo = () => Math.max(...vivos.map((j) => {
+      const { acaoEm, tiroEm } = visto.get(j.steamId)!;
+      if (agora - Math.max(acaoEm, tiroEm) < CALMA_MS) return Infinity;
+      const inimigos = vivos.filter((i) => i.equipe !== j.equipe);
+      return Math.max(confronto(j, inimigos), confronto(logoAdiante(j), inimigos.map(logoAdiante)));
+    }));
+    const ocupado = Boolean(desarmando || jogo.plantando);
+    if (noAltoDesde !== null) {
+      const fica = comAlto && !ocupado && jogo.momento === "JOGANDO" && agora - noAltoDesde < NO_ALTO_MS && perigo() < CONFRONTO_PROXIMO;
+      return fica ? null : mostrar(vivos.map((j) => ({ j, n: nota(j) })).sort((a, b) => b.n - a.n)[0].j);
+    }
 
     const atual = vivos.find((j) => j.steamId === alvo?.steamId);
     const outros = vivos.filter((j) => j !== atual).map((j) => ({ j, n: nota(j) })).sort((a, b) => b.n - a.n);
@@ -123,6 +153,16 @@ export function criarCamera() {
     if (jogo.momento === "COMPRA") {
       if (ha < NA_COMPRA_MS) return repetir(atual);
       return mostrar(todos.slice(todos.findIndex((j) => j.steamId === atual.steamId) + 1).find((j) => vivos.includes(j)) ?? vivos[0]);
+    }
+    if (comAlto && !ocupado && ha >= MINIMO_MS && agora >= proximoAlto && daParaVerDeCima(jogo.mapa) && perigo() < CONFRONTO_PROXIMO) {
+      const lugar = enquadrarDeCima(vivos.map(logoAdiante));
+      if (lugar) {
+        alvo = null;
+        noAltoDesde = agora;
+        proximoAlto = agora + ENTRE_ALTOS_MS;
+        focoAntesDoAlto = emFoco;
+        return lugar;
+      }
     }
     const [melhor] = outros;
     const vantagem = melhor.n - nota(atual);

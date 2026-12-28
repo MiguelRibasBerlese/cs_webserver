@@ -7,7 +7,7 @@ pause
 exit /b
 #INICIO#
 # Liga os dados do CS2 a pagina de transmissao. So atende este computador (localhost), nao precisa de administrador
-# e escreve apenas dois arquivos .cfg na pasta do CS2. Sem acentos de proposito: o console antigo do Windows os estraga.
+# e escreve apenas quatro arquivos .cfg na pasta do CS2. Sem acentos de proposito: o console antigo do Windows os estraga.
 $ErrorActionPreference = 'Stop'
 $porta = 3664
 $pagina = 'https://cs-webserver.vercel.app/lan/transmissao'
@@ -47,6 +47,7 @@ cl_draw_only_deathnotices 1
 cl_drawhud_force_radar 1
 engine_no_focus_sleep 0
 snd_mute_losefocus 0
+bind "F9" "exec 3664_alto"
 echo "3664: visual da transmissao ligado"
 "@
 $cfgNormal = @"
@@ -54,6 +55,7 @@ $cfgNormal = @"
 cl_draw_only_deathnotices 0
 cl_drawhud_force_radar 0
 snd_mute_losefocus 1
+unbind "F9"
 echo "3664: HUD do jogo de volta"
 "@
 
@@ -104,7 +106,7 @@ try { $ouvinte.Start() } catch {
 try {
   $pasta = Achar-PastaCfg
   if ($pasta) {
-    $arquivos = @{ 'gamestate_integration_3664.cfg' = $cfgDados; '3664_transmissao.cfg' = $cfgCamera; '3664_normal.cfg' = $cfgNormal }
+    $arquivos = @{ 'gamestate_integration_3664.cfg' = $cfgDados; '3664_transmissao.cfg' = $cfgCamera; '3664_normal.cfg' = $cfgNormal; '3664_alto.cfg' = '// O 3664-camera.bat escreve aqui a posicao da visao de cima.' }
     foreach ($nome in $arquivos.Keys) { [IO.File]::WriteAllText((Join-Path $pasta $nome), $arquivos[$nome], (New-Object Text.UTF8Encoding $false)) }
     Write-Host "  [ok] CS2 preparado em $pasta" -ForegroundColor Green
   } else {

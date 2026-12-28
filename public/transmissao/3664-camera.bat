@@ -7,7 +7,8 @@ pause
 exit /b
 #INICIO#
 # Aperta no CS2 a tecla do jogador que a pagina de transmissao escolheu, como faria quem filma.
-# So aperta de 0 a 9 e so com o CS2 em primeiro plano. Nao le nem altera o jogo. Sem acentos de proposito.
+# So aperta de 0 a 9 e F9, e so com o CS2 em primeiro plano. A F9 executa o 3664_alto.cfg, o unico arquivo
+# que ele escreve, com a posicao da visao de cima. Sem acentos de proposito.
 $ErrorActionPreference = 'Stop'
 $porta = 3665
 $origens = '^(https://cs-webserver[a-z0-9-]*\.vercel\.app|http://localhost:\d+)$'
@@ -25,11 +26,26 @@ function Testar-Cs2NaFrente {
   return ($null -ne $p -and $p.ProcessName -eq 'cs2')
 }
 
-function Apertar([int]$numero) {
-  $codigo = if ($numero -eq 0) { 11 } else { $numero + 1 }
-  [Lan.Janela]::keybd_event(48 + $numero, $codigo, 0, [UIntPtr]::Zero)
+function Apertar([int]$tecla, [int]$codigo) {
+  [Lan.Janela]::keybd_event($tecla, $codigo, 0, [UIntPtr]::Zero)
   Start-Sleep -Milliseconds 40
-  [Lan.Janela]::keybd_event(48 + $numero, $codigo, 2, [UIntPtr]::Zero)
+  [Lan.Janela]::keybd_event($tecla, $codigo, 2, [UIntPtr]::Zero)
+}
+
+function Achar-PastaCfg {
+  if ($env:CFG_3664) { return $env:CFG_3664 }
+  $steam = (Get-ItemProperty 'HKCU:\Software\Valve\Steam' -ErrorAction SilentlyContinue).SteamPath
+  if (-not $steam) { return $null }
+  $bibliotecas = @($steam)
+  $vdf = Join-Path $steam 'steamapps/libraryfolders.vdf'
+  if (Test-Path -LiteralPath $vdf) {
+    $bibliotecas += [regex]::Matches([IO.File]::ReadAllText($vdf), '"path"\s+"([^"]+)"') | ForEach-Object { $_.Groups[1].Value.Replace('\\', '\') }
+  }
+  foreach ($b in $bibliotecas) {
+    $cfg = Join-Path $b 'steamapps/common/Counter-Strike Global Offensive/game/csgo/cfg'
+    if (Test-Path -LiteralPath $cfg) { return $cfg }
+  }
+  return $null
 }
 
 function Responder($contexto, [int]$codigo, [string]$texto) {
@@ -61,6 +77,9 @@ Write-Host '  [ok] Camera ligada. Clique no CS2 e deixe ele na frente.' -Foregro
 Write-Host '  Para filmar na mao, use as teclas de 1 a 0: a camera espera 10 segundos.'
 Write-Host '  Para desligar, feche esta janela.'
 
+$pasta = Achar-PastaCfg
+if (-not $pasta) { Write-Host '  [!] Nao achei a pasta do CS2. A camera so vai trocar de jogador, sem a visao de cima.' -ForegroundColor Yellow }
+
 try {
   $tarefa = $ouvinte.GetContextAsync()
   while ($ouvinte.IsListening) {
@@ -73,9 +92,18 @@ try {
       # So a pagina da transmissao pode mexer no teclado.
       if (-not $origem -or $origem -notmatch $origens) { Responder $contexto 403 ''; continue }
       if ($pedido.HttpMethod -eq 'OPTIONS') { Responder $contexto 204 ''; continue }
-      if ($pedido.HttpMethod -ne 'POST' -or $pedido.Url.AbsolutePath -notmatch '^/tecla/([0-9])$') { Responder $contexto 404 ''; continue }
-      $numero = [int]$Matches[1]
-      if (Testar-Cs2NaFrente) { Apertar $numero; Responder $contexto 200 'ok' } else { Responder $contexto 200 'sem-foco' }
+      if ($pedido.HttpMethod -ne 'POST' -or $pedido.Url.AbsolutePath -notmatch '^/(tecla/[0-9]|alto(/-?[0-9]{1,5}){5})$') { Responder $contexto 404 ''; continue }
+      $partes = $pedido.Url.AbsolutePath.Trim('/').Split('/')
+      if (-not (Testar-Cs2NaFrente)) { Responder $contexto 200 'sem-foco'; continue }
+      if ($partes[0] -eq 'tecla') {
+        $numero = [int]$partes[1]
+        $codigo = if ($numero -eq 0) { 11 } else { $numero + 1 }
+        Apertar (48 + $numero) $codigo
+      } elseif ($pasta) {
+        [IO.File]::WriteAllText((Join-Path $pasta '3664_alto.cfg'), "spec_mode 4`nspec_goto $($partes[1..5] -join ' ')`n")
+        Apertar 120 67
+      }
+      Responder $contexto 200 'ok'
     } catch { try { $contexto.Response.Abort() } catch { } }
   }
 } finally { $ouvinte.Close() }

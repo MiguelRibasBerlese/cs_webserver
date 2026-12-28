@@ -37,7 +37,8 @@ export function Transmissao({ inicial }: { inicial: EstadoLan }) {
   const { jogo, ponte } = useJogo(true);
   const [comCamera, setComCamera] = useState(true);
   const [qualidade, setQualidade] = useState("");
-  const camera = useCamera(jogo, aberta && comCamera);
+  const [comAlto, setComAlto] = useState(true);
+  const camera = useCamera(jogo, aberta && comCamera, comAlto);
 
   const capturar = async () => {
     setErro(null);
@@ -62,6 +63,7 @@ export function Transmissao({ inicial }: { inicial: EstadoLan }) {
         extra={<>
           {stream && qualidade && <span className="px-3 whitespace-nowrap tabular-nums">Vídeo: {qualidade}</span>}
           <button type="button" aria-pressed={comCamera} onClick={(e) => { setComCamera((c) => !c); e.currentTarget.blur(); }} className={`${BOTAO} aria-pressed:bg-laranja aria-pressed:text-(--color-base)`}>{CAMERA[comCamera ? camera : "ESPERANDO"]}</button>
+          <button type="button" disabled={!comCamera} aria-pressed={comCamera && comAlto} onClick={(e) => { setComAlto((c) => !c); e.currentTarget.blur(); }} className={`${BOTAO} aria-pressed:bg-laranja aria-pressed:text-(--color-base) disabled:opacity-50`}>Visão de cima</button>
           <button type="button" onClick={capturar} className={BOTAO}>{stream ? "Trocar a janela" : "Escolher a janela do jogo"}</button>
         </>}
       />
@@ -115,7 +117,7 @@ function Preparo({ ponte, erro, capturar }: { ponte: SituacaoDaPonte; erro: stri
         <Passo numero={2} titulo="Entrar como espectador">
           <p>No CS2, em Vídeo, use Tela cheia em janela. Entre no servidor com a conta espectadora e digite no console:</p>
           <p><code className="rounded-componente bg-base px-3 py-2 text-lg font-bold text-primary select-all">exec 3664_transmissao</code></p>
-          <p>Para a câmera trocar de jogador sozinha, baixe e abra também este programa. Ele aperta as teclas de 1 a 0 no CS2, só com o jogo na frente. Se você apertar uma tecla, ele espera 10 segundos.</p>
+          <p>Para a câmera trocar de jogador sozinha, baixe e abra também este programa. Ele aperta as teclas de 1 a 0 e a F9 no CS2, só com o jogo na frente. A F9 sobe a câmera para ver o mapa de cima. Se você apertar uma tecla, ele espera 10 segundos.</p>
           <a href="/transmissao/3664-camera.bat" download className="botao"><DownloadSimple size={22} weight="bold" aria-hidden />Baixar a câmera automática</a>
         </Passo>
         <Passo numero={3} titulo="Mostrar na TV">
