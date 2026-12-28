@@ -70,6 +70,7 @@ export const esquemaAcao = z.discriminatedUnion("acao", [
   /** Sem time, a faca decide. */
   z.object({ acao: z.literal("lado"), ct: esquemaLado.nullable() }),
   z.object({ acao: z.literal("cancelar") }),
+  z.object({ acao: z.literal("contar") }),
 ]);
 
 export const esquemaTier = z.enum(TIERS);

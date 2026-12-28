@@ -12,6 +12,7 @@ import { Dialogo } from "./dialogo";
 import { FotoMapa } from "./mapas";
 import { Jogadores } from "./painel-jogadores";
 import { NovaPartida } from "./painel-nova";
+import { ForaDoRanking } from "./painel-fora";
 import { PartidaAtiva } from "./painel-partida";
 import type { Pares } from "./painel-times";
 import { PlacarGrande } from "./telao/telao";
@@ -140,7 +141,7 @@ export function Painel({ inicial, jogadoresIniciais, mapas }: { inicial: EstadoL
                   remover={(j) => confirmar({ pergunta: `Remover ${j.nickname} do cadastro?`, acao: "Remover", aoConfirmar: () => executar(() => chamar(`/api/lan/jogadores?steamId=${j.steamId}`, "DELETE")) })}
                 />
               )}
-              {aba === "ranking" && <section className="space-y-6"><h2 className="titulo text-4xl">Ranking da LAN</h2><Ranking linhas={estado.ranking} /></section>}
+              {aba === "ranking" && <section className="space-y-6"><h2 className="titulo text-4xl">Ranking da LAN</h2><Ranking linhas={estado.ranking} /><ForaDoRanking ocupado={ocupado} executar={executar} confirmar={confirmar} /></section>}
             </motion.div>
           </AnimatePresence>
         </main>

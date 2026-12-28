@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { esquemaEstatisticas, lerListaDeForcas, traduzirEvento } from "../src/aplicacao/lan/esquemas.ts";
 import { montarConfigMatchzy } from "../src/aplicacao/lan/config-matchzy.ts";
-import { aplicarEvento } from "../src/dominio/lan/partida.ts";
+import { aplicarEvento, contarNoRanking, podeContar } from "../src/dominio/lan/partida.ts";
 import { calcularAdr, elegerMvp, elegerMvpDoCampeonato, montarRanking } from "../src/dominio/lan/pontuacao.ts";
 import { disponiveis, escolhaCompleta, escolherJogador, iniciarComCapitaes, ladoDaVez, ordemDeEntrada, sortear, trocarJogadores } from "../src/dominio/lan/times.ts";
 import { montarVisao } from "../src/aplicacao/lan/visao.ts";
@@ -447,4 +447,14 @@ test("visão pública só mostra prontos antes do jogo e pausa durante o jogo", 
   assert.deepEqual([montarVisao(base).prontos, montarVisao(base).pausa], [[id(1)], null]);
   const vivo = montarVisao({ ...base, status: "AO_VIVO" });
   assert.deepEqual([vivo.prontos, vivo.pausa], [[], { lado: "A" }]);
+});
+
+test("partida cancelada com rounds pode voltar ao ranking; as outras não", () => {
+  const cancelada: EstadoPartida = { ...pronta, status: "CANCELADA", placarA: 13, placarB: 7, estatisticas: [linha(0, "A", { kills: 9 })] };
+  assert.equal(contarNoRanking(cancelada).status, "ENCERRADA");
+  assert.equal(montarRanking([contarNoRanking(cancelada)])[0].kills, 9);
+  for (const p of [{ ...cancelada, status: "AO_VIVO" as const }, { ...cancelada, estatisticas: [] }, { ...cancelada, placarA: 0, placarB: 0 }]) {
+    assert.equal(podeContar(p), false);
+    assert.throws(() => contarNoRanking(p));
+  }
 });

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { CABECALHO_TOKEN } from "@/aplicacao/lan/config-matchzy";
 import { esquemaAcao } from "@/aplicacao/lan/esquemas";
+import { contarNoRanking } from "@/dominio/lan/partida";
 import { ErroDeEscolha, escolherJogador, trocarJogadores } from "@/dominio/lan/times";
 import { banir, desfazerBan, situacaoAntesDoJogo } from "@/dominio/lan/veto";
 import { comoOrganizador, erro } from "@/infra/lan/http";
@@ -30,6 +31,7 @@ export const PATCH = (req: Request, ctx: Contexto) =>
         // Vale também para a encerrada: tira um jogo de teste do ranking. Os dados ficam no banco.
         return { ...p, status: "CANCELADA" };
       }
+      if (acao.acao === "contar") return contarNoRanking(p);
       if (acao.acao === "trocar") {
         if (p.status !== "VETO" && p.status !== "PRONTA") throw new ErroDeEscolha("Só dá para trocar com os times prontos e antes do jogo.");
         return { ...p, escolha: trocarJogadores(p.escolha, acao.a, acao.b) };

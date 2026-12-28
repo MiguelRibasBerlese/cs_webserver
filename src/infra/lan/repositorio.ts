@@ -53,6 +53,12 @@ export async function salvarForcas(forcas: (Forca & { steamId: string })[]): Pro
   return resultados.reduce((soma, r) => soma + r.count, 0);
 }
 
+/** Canceladas, da mais nova para a mais antiga, com a data em que foram criadas. */
+export async function listarCanceladas(): Promise<(PartidaCompleta & { criadaEm: Date })[]> {
+  const linhas = await prisma.partidaLan.findMany({ where: { status: "CANCELADA" }, orderBy: { id: "desc" } });
+  return linhas.map((l) => ({ ...montar(l), criadaEm: l.criadaEm }));
+}
+
 /** Inclui a cancelada: cancelar e criar de novo é o jeito de pedir outra divisão. */
 export async function ultimaEscolha(): Promise<Escolha | null> {
   const linha = await prisma.partidaLan.findFirst({ orderBy: { id: "desc" }, select: { escolha: true } });
