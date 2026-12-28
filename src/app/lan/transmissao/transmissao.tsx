@@ -6,6 +6,7 @@ import type { EstadoLan } from "@/aplicacao/lan/estado";
 import { Marca } from "../componentes";
 import { useEstado } from "../use-estado";
 import { Palco } from "./palco";
+import { useClipes } from "./use-clipes";
 import { useCamera, type SituacaoDaCamera } from "./use-camera";
 import { useJogo, type SituacaoDaPonte } from "./use-jogo";
 
@@ -39,6 +40,7 @@ export function Transmissao({ inicial }: { inicial: EstadoLan }) {
   const [qualidade, setQualidade] = useState("");
   const [comAlto, setComAlto] = useState(true);
   const camera = useCamera(jogo, aberta && comCamera, comAlto);
+  const clipes = useClipes(aberta ? stream : null, jogo);
 
   const capturar = async () => {
     setErro(null);
@@ -64,6 +66,9 @@ export function Transmissao({ inicial }: { inicial: EstadoLan }) {
           {stream && qualidade && <span className="px-3 whitespace-nowrap tabular-nums">Vídeo: {qualidade}</span>}
           <button type="button" aria-pressed={comCamera} onClick={(e) => { setComCamera((c) => !c); e.currentTarget.blur(); }} className={`${BOTAO} aria-pressed:bg-laranja aria-pressed:text-(--color-base)`}>{CAMERA[comCamera ? camera : "ESPERANDO"]}</button>
           <button type="button" disabled={!comCamera} aria-pressed={comCamera && comAlto} onClick={(e) => { setComAlto((c) => !c); e.currentTarget.blur(); }} className={`${BOTAO} aria-pressed:bg-laranja aria-pressed:text-(--color-base) disabled:opacity-50`}>Visão de cima</button>
+          <button type="button" aria-pressed={clipes.ligados} onClick={(e) => { clipes.alternar(); e.currentTarget.blur(); }} className={`${BOTAO} aria-pressed:bg-laranja aria-pressed:text-(--color-base)`}>{clipes.ligados ? `Clipes salvos: ${clipes.salvos}` : "Gravar clipes"}</button>
+          {clipes.ligados && <button type="button" onClick={(e) => { clipes.salvarAgora(); e.currentTarget.blur(); }} className={BOTAO}>Salvar os últimos 30 s (C)</button>}
+          {clipes.aviso && <span role="status" className="px-3 font-semibold whitespace-nowrap">{clipes.aviso}</span>}
           <button type="button" onClick={capturar} className={BOTAO}>{stream ? "Trocar a janela" : "Escolher a janela do jogo"}</button>
         </>}
       />
@@ -124,6 +129,7 @@ function Preparo({ ponte, erro, capturar }: { ponte: SituacaoDaPonte; erro: stri
           <p>Com a TV como segunda tela, arraste esta janela para ela. Clique no botão, escolha a janela do Counter-Strike 2, e aperte F para tela cheia.</p>
           <p>A imagem na TV tem a qualidade do CS2 deste computador. Use a resolução da TV e confira o número em Vídeo, no rodapé: perto de 60 fps está bom.</p>
           <p>O som sai do próprio CS2. Para ouvir na TV, escolha a TV como dispositivo de áudio nas configurações do jogo.</p>
+          <p>Para guardar as melhores jogadas neste computador, clique em Gravar clipes, no rodapé da transmissão, e escolha uma pasta.</p>
           <button type="button" onClick={capturar} className="botao-principal"><MonitorPlay size={24} weight="bold" aria-hidden />Escolher a janela do jogo</button>
           {erro && <p role="alert" className="font-semibold text-defeat">{erro}</p>}
           {!pronta && <p>Sem o passo 1, a TV mostra o vídeo só com o placar do site.</p>}
