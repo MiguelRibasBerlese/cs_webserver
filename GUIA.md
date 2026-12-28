@@ -242,6 +242,9 @@ Desvios da especificação:
   não é guardado. O endereço é sempre o mesmo, então colar o comando de novo não repete o envio. Na transmissão, a pausa vem do próprio CS2
   (`paused`, `timeout_ct`, `timeout_t`), e o registro diz quem pediu. **Falta conferir no servidor da FireGames.**
 - **Visão de cima:** com o jogo calmo, `alto.ts` acha o ponto com mais jogadores e o programa escreve `spec_mode 4` e `spec_goto` no `3664_alto.cfg`, que a F9 executa. Desce no primeiro tiro ou confronto, e fica fora da Nuke e da Vertigo.
+- **Clipes:** o botão "Gravar clipes" pede uma pasta e passa a guardar os últimos 80 segundos na memória, em H.264. `lances.ts` reconhece 3K, 4K, ace, clutch contra dois
+  ou mais e desarme com até 3 segundos, e só vale o que a câmera mostrou. `mp4.ts` corta o trecho e monta um MP4 comum. A tecla C salva os últimos 30 segundos.
+  O clipe sai sem som e sem o placar da página. Nada vai para a internet, e desligado não grava nada. **Falta medir o peso no PC com o CS2 aberto.**
 - **Xray e rastros:** `spec_show_xray 1` no `.cfg` do espectador e `sv_grenade_trajectory_time_spectator` na configuração que o MatchZy baixa.
 - **Dados:** o CS2 envia o Game State Integration para `http://localhost:3664`, onde atende o `public/transmissao/3664-transmissao.bat`. O arquivo também grava os `.cfg` na pasta do jogo. O CS2 só manda os dados dos dez jogadores para quem está de espectador.
 - **Leitura:** `src/aplicacao/lan/gsi.ts` traduz o pacote e decide a cena. O telão continua cobrindo veto, aquecimento, intervalo e fim, e serve de reserva se o vídeo cair.
